@@ -4,10 +4,22 @@ import argparse, hashlib, json, os, signal, socket, subprocess, time, urllib.req
 import http.client
 import importlib.util
 import platform
+import re
 from pathlib import Path
 from statistics import median
 from threading import Event, Thread
 from tempfile import NamedTemporaryFile
+
+
+def placement_receipt(log, ports):
+    placements = []
+    for index, port_number in enumerate(ports):
+        layers = re.findall(r'layer\s+(\d+) assigned to device RPC' + str(index) + r'\b', log)
+        endpoint = re.escape(f'127.0.0.1:{port_number}')
+        sizes = re.findall(r'\[' + endpoint + r'\] model buffer size =\s*([\d.]+) MiB', log)
+        placements.append({'rpcIndex': index, 'assignedLayerIndices': sorted(set(map(int, layers))),
+                           'reportedModelBufferMiB': max(map(float, sizes), default=0.0)})
+    return placements
 
 
 def stream_sample(number, token, options, route_start=None, on_first=None):
@@ -107,9 +119,12 @@ def main():
     parser.add_argument('--reference-kernels',action='store_true',help='Disable repacking and flash attention on both paths for a controlled CPU comparison')
     parser.add_argument('--profile-runs',type=int,default=0,help='Warm streaming requests after first request for each route (0 disables profiling; requires psutil)')
     parser.add_argument('--tokens',type=int,default=32,help='Maximum generated tokens per request (1–128)')
+    parser.add_argument('--first-worker-port', type=int, help='Forwarded first phone worker in a two-phone run')
     parser.add_argument('--second-worker-port', type=int, help='Already approved worker forwarded to loopback. RSS only covers local processes.')
     parser.add_argument('--test-worker-loss', action='store_true', help='Signal the test harness after the first token of a final request')
     args=parser.parse_args()
+    if args.first_worker_port is not None and (not args.second_worker_port or args.first_worker_port == args.second_worker_port or not 1024 <= args.first_worker_port <= 65535):
+        parser.error('Two-phone placement needs two distinct valid forwarded ports')
     if args.second_worker_port and not args.profile_runs:
         parser.error('Forwarded profiling requires at least one warm request')
     if args.test_worker_loss and not args.second_worker_port:
@@ -182,8 +197,9 @@ def main():
         stop(proc)
         start = time.perf_counter()
         worker_processes = []
-        workers=[port(),args.second_worker_port or port()]
-        for i,p in enumerate(workers[:1] if args.second_worker_port else workers):
+        workers=[args.first_worker_port or port(), args.second_worker_port or port()]
+        local_count = 2 - sum(p is not None for p in (args.first_worker_port,args.second_worker_port))
+        for i,p in enumerate(workers[:local_count]):
             worker=launch('worker'+str(i),[str(binary/'ggml-rpc-server'),'-H','127.0.0.1','-p',str(p),'-t','2','-d','CPU'])
             worker_processes.append(worker)
             deadline=time.monotonic()+30
@@ -197,7 +213,9 @@ def main():
         number,proc=server('distributed',','.join('127.0.0.1:'+str(p) for p in workers))
         distributed=measure('two_workers',number,start,[proc,*worker_processes])
         logs[-1].flush();text=(args.output/'distributed.log').read_text()
-        identical=baseline['content']==distributed['content'];placement=all(('assigned to device RPC'+str(i)) in text and ('127.0.0.1:'+str(workers[i])+'] model buffer size') in text for i in range(2))
+        identical = baseline['content'] == distributed['content']
+        placements = placement_receipt(text, workers)
+        placement = all(p['assignedLayerIndices'] and p['reportedModelBufferMiB'] > 0 for p in placements)
         for name,value in [('baseline-response',baseline),('distributed-response',distributed)]:(args.output/(name+'.json')).write_text(json.dumps(value,indent=2))
         def measurements(response):
             return {'prompt_tokens':response.get('tokens_evaluated'), 'output_tokens':response.get('tokens_predicted'),
@@ -206,7 +224,7 @@ def main():
         result={'model_sha256':digest,'model_bytes':model.stat().st_size,'identical_output':identical,'two_remote_buffers':placement,'physical_phone_proof':False,'oversized_model_proof':False,'tls_transport_proof':False,'runtime':'existing pinned native CPU host binaries',
             'binary_sha256':{name:sha256(binary/name) for name in ('llama-server','ggml-rpc-server')},
             'baseline':measurements(baseline),'two_workers':measurements(distributed),
-            'reference_kernels':args.reference_kernels,
+            'reference_kernels':args.reference_kernels,'worker_placement':placements,
             'measurement_scope':'Non-streaming CPU generation on one host; memory and streaming latency unmeasured'}
         if args.profile_runs:
             same_ids = profile_ids['baseline'] == profile_ids['two_workers']
@@ -242,8 +260,9 @@ def main():
                 result[name]['inter_token_ms'] = data['first_request']['inter_token_ms']
         if args.second_worker_port:
             result['forwarded_second_worker'] = True
+            result['forwarded_first_worker'] = args.first_worker_port is not None
             result['measurement_scope'] = result['measurement_scope'].replace('One host, local route then two loopback workers',
-                'Local route then a local worker and an externally forwarded second worker')
+                'Local route then two externally forwarded workers' if args.first_worker_port else 'Local route then a local worker and an externally forwarded second worker')
             result['measurement_scope'] += ' Summed RSS excludes the forwarded worker. Physical identity requires the transport receipt.'
         if args.test_worker_loss:
             marker = args.output / 'interrupt-test-worker'

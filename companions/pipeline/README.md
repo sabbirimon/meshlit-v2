@@ -107,3 +107,19 @@ A nonzero exit on a numerical mismatch preserves both sequences in `phone.json`.
 The capture includes the phone's before/after thermal and memory samples. Host RSS
 covers local processes only. This fixture uses a temporary loopback worker over USB.
 App-managed pair approval and revocation have a separate instrumentation test.
+
+For the app-managed TLS path, install the private V1 native test APK and its
+instrumentation runner. Run `python3 scripts/qualify-paired-host.py` to stage two
+separately authenticated, 1,536 MiB-capped worker processes on the same host.
+Use `--test-package com.meshlit.privateqa.test` when the test APK is built with
+`-Pmeshlit.v1TestApplicationId=com.meshlit.privateqa.test`. The two-worker mode
+keeps the phone as coordinator. With `--workers 1`, it also has to admit local
+model layers. The test requires a completed generation, then revokes one peer
+during a second generation, checks that the interrupted request cannot succeed,
+and restores the previous group and coordinator policy.
+
+With both phones attached, pass `--first-phone <R7 serial> --serial <Samsung serial>`
+to `qualify-usb-placement.py`. The Mac coordinates and runs the local reference.
+The forwarded worker endpoints correspond to the two selected phones. For app-managed
+TLS use `qualify-paired-host.py --serial <coordinator serial> --host-address <private Mac IPv4>`
+to carry model traffic on the private LAN.

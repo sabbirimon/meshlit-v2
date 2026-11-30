@@ -10,7 +10,7 @@
 | Independent installation | Android V1/V2, Studio and desktop clients expose a runtime manager. Install fetches the signed latest stable portable CPU release. The client checks its ABI, signature, binary, notices and numeric self-test before atomically replacing the active version. The Android build property `-Pmeshlit.bundleHyperL=false` omits the older JNI provider. It can be retained for offline-first deployments. |
 | Offline rollback | One prior version and its notices are retained per client profile. Rollback verifies them, runs a self-test, and commits locally. A failed install leaves both versions available. The highest accepted release sequence survives rollback. In Chromium two distinct signed fixtures passed install, update, restart, offline rollback, offline execution and manual re-update. Invalid signatures, checksums, ABI and obsolete manifests were rejected. |
 | Host workers | The pinned build emits a worker manifest. The host checks revision, ABI and bytes before launching a private executable copy. New pairings retain an advertised digest. Worker measurements now carry sample age and the coordinator charges round-trip time. Existing clients without age retain their original wall-clock observation and skew limits. A real loopback TLS capability query returned the built binary digest. A mismatched binary was rejected. |
-| Local checkpoints | A local native model session runs against a private, content-addressed copy. Loading requires temporary storage for one extra model copy plus 64 MiB of reserve. Stopping clears the session copy. Checkpoint save and restore refer to the model and server identities captured at load. Model import during a live session and same-token restore on physical hardware are qualification gates. |
+| Local checkpoints | A local native model session runs against a private, content-addressed copy. Loading requires temporary storage for one extra model copy plus 64 MiB of reserve. Stopping clears the session copy. Checkpoint save and restore refer to the model and server identities captured at load. The Galaxy A20s kept the original identity through a live model replacement and reproduced the same next token from an encrypted checkpoint. |
 | Platform coverage | The experimental HarmonyOS client exposes the same manager in source. Its SDK, secure storage origin, WASM worker support and device behavior require qualification. |
 
 ## Build receipts
@@ -36,7 +36,22 @@ Chromium verified the installed workbench recipe with edited inputs after a sign
 
 A Galaxy A20s and the Intel Mac ran real CPU layer splitting over a USB-forwarded worker. The 16-token reference and mixed run diverged at the eighth token on two trials. Each route repeated its own sequence. Interrupting the live phone worker after the first token prevented a completed response. The run recorded thermal status, battery voltage and available memory. The phone did not expose instantaneous current to this probe. The route remains experimental. [Physical trial](docs/architecture/evidence/galaxy-a20s-usb-placement-2026-11-30.json)
 
+The private Android V1 client on the Galaxy A20s installed the staged public signed release, returned [0, 12, 30] for edited inputs and rejected a 1,024-byte budget. On a separate test origin, the same Android WebView updated across two ephemeral signing keys and executed after an offline rollback with zero fetch attempts. Its native model test independently restored all 18 saved tokens. It rejected a replacement model, a different context size and corrupted ciphertext. [Client and checkpoint receipt](docs/architecture/evidence/galaxy-a20s-client-2026-11-30.json)
+
+For the 491 MB model the A20s refused local coordinator layers under its measured headroom. As coordinator with two capped workers on one Mac, it admitted the model over pinned TLS, completed one request and revoked a worker after the first token of a second. The second request could not succeed, and the model unloaded.
+
 On the published Android preview, the bundled model generated 33 characters on both the Galaxy A20s and the Android 14 emulator. Both requested `dev.runanywhere.local`. The phone logged two telemetry POST attempts that failed DNS resolution. The tested asset is the README-linked Studio release. Its embedded app version is 2.0.48, build 48. [APK digest, signing certificate, traffic counters and scope](docs/architecture/evidence/preview-network-2026-11-30.json)
+
+## Mac, AQUOS R7 and Galaxy A20s cluster
+
+The Intel Mac coordinated both ARM64 phone workers over USB. The table shows measured CPU placement for the same 491,400,032-byte model and 16-token prompt. Each trial included two warm requests and a separate interrupted generation.
+
+| First worker | Second worker | Model buffers, first / second | Local / split warm tokens per second | First differing token | Interruption result |
+| --- | --- | --- | --- | --- | --- |
+| AQUOS R7 | Galaxy A20s | 129.37 / 244.33 MiB | 34.8 / 2.5 | 8 | Stopping Galaxy A20s after token one prevented completion. [Receipt](docs/architecture/evidence/mac-r7-a20s-cluster-2026-11-30.json) |
+| Galaxy A20s | AQUOS R7 | 129.37 / 244.33 MiB | 33.3 / 2.5 | 8 | Stopping AQUOS R7 after token one prevented completion. [Receipt](docs/architecture/evidence/mac-a20s-r7-cluster-2026-11-30.json) |
+
+Both phone orders selected token 13 at position eight. The Mac selected token 879. The receipts retain the top three token scores, model and executable digests, assigned layers, streaming timing and each phone’s battery and memory readings. The test qualifies placement and worker-loss detection. Exact-output parity failed. USB charge counters cover net battery flow. The trials did not measure wall power or establish an oversized-model capacity limit.
 
 ## Release and use
 

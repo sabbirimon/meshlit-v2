@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "2704d7342347c614a4b4344576ef041e69754e065b14d425f8b828a528f12cc0"
+      "sha256": "a1e6ab8d7aa1ab249ad4fb3812eeb07ed606484e760ebc5aef601c698fd1478c"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -139,7 +139,7 @@
     },
     {
       "path": "companions/pipeline/README.md",
-      "sha256": "d53f512886ee36c98eebdc4713e5953219ea4e15ce816a2b030bd379074f31b7"
+      "sha256": "eb7c7e78e8512086248fe0db261dfbd15e2a4ab85f3f58768b96d2fb47666a12"
     },
     {
       "path": "companions/search/README.md",
@@ -407,7 +407,7 @@
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
-      "sha256": "25fcebe5ab8a908519388a1319fe7870cde71fd10ef89e7d895345dfa3be90c8"
+      "sha256": "2b4d7b004a08bf3968276f08ce62ab184f1cda9360bb3b8596289b1e1b151293"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",

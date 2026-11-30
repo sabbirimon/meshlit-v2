@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-30",
+  "model": "Samsung SM-A207F",
+  "android": 11,
+  "flavor": "meshlitV1Debug",
+  "apkSha256": "ff387f37b39b26b79bb02f48cc172eea5c6f9eb2dabc9b8055a254a9faa878dd",
+  "checkpoint": {
+    "result": "passed",
+    "method": "packagedWorkerAndNativeModelExecute",
+    "runnerSeconds": 149.99,
+    "contextSize": 512,
+    "cache": "q8_0",
+    "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "savedTokens": 18,
+    "restoredTokens": 18,
+    "reusedPromptTokens": 2,
+    "q8CheckpointBytes": 170252,
+    "f16CheckpointBytes": 222092,
+    "matchingNextToken": true,
+    "changedLibraryEntryDuringSession": true,
+    "rejectedDifferentModel": true,
+    "rejectedDifferentContext": true,
+    "rejectedDamagedCiphertext": true,
+    "workerTlsAndWrongTokenTest": true
+  },
+  "oneWorkerAdmission": {
+    "result": "rejected",
+    "reason": "Coordinator lacks memory for its CPU layers and scheduling headroom",
+    "transport": "TLS pinned host via USB reverse",
+    "modelBytes": 491400032
+  },
+  "workbench": {
+    "result": "passed",
+    "runnerSeconds": 26.193,
+    "signedRelease": "0.1.0",
+    "source": "locally staged exact public binary, signed manifest and notices",
+    "sha256": "883ad84000e815bc4c1d69b65837a60cecf41f5909a05317a9c32b4ad5f57228",
+    "defaultOutput": [
+      0,
+      6,
+      12
+    ],
+    "editedOutput": [
+      0,
+      12,
+      30
+    ],
+    "budget1024Rejected": true
+  },
+  "pairedHost": {
+    "result": "passed",
+    "seconds": 99.665,
+    "coordinator": "SM-A207F",
+    "transport": "private WLAN, pinned TLS plus token",
+    "workers": "Two separately authenticated 1536 MiB-capped CPU processes on one Intel Mac",
+    "check": "Admitted group; completed first request; revoked peer after first token of a second request; no terminal success; model unloaded and removed pairing absent."
+  },
+  "offlineRollback": {
+    "result": "passed",
+    "seconds": 18.249,
+    "method": "Android WebView on isolated test origin; two temporary keys with disjoint sequences; two distinct WASM artifacts; network fetch disabled before rollback",
+    "restored": "0.0.1",
+    "highestAcceptedSequence": 2,
+    "output": [
+      0,
+      6,
+      12
+    ],
+    "outboundAttemptsDuringRollback": 0,
+    "publishedKeyRotated": false
+  }
+}

@@ -1,0 +1,751 @@
+{
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "model_bytes": 491400032,
+  "identical_output": false,
+  "two_remote_buffers": true,
+  "physical_phone_proof": true,
+  "oversized_model_proof": false,
+  "tls_transport_proof": false,
+  "runtime": "existing pinned native CPU host binaries",
+  "binary_sha256": {
+    "llama-server": "3d14df897d14f2ba62683d69a0a494fe248de6d9d1ba0320973faeaac5d60a2c",
+    "ggml-rpc-server": "dbb6998381f2626a2344c0b476495a7dfe189e038724693f14e93ca2d1c011c8"
+  },
+  "baseline": {
+    "prompt_tokens": 4,
+    "output_tokens": 16,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 56.987,
+      "prompt_per_token_ms": 14.24675,
+      "prompt_per_second": 70.19144717216207,
+      "predicted_n": 16,
+      "predicted_ms": 455.304,
+      "predicted_per_token_ms": 30.353599999999997,
+      "predicted_per_second": 32.945021348373835
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": 61.430133995600045,
+    "inter_token_ms": [
+      32.44154099957086,
+      31.546209007501602,
+      37.005485995905474,
+      34.145425976021215,
+      32.74800500366837,
+      32.12282501044683,
+      32.45195301133208,
+      34.544658003142104,
+      31.44299698760733,
+      29.223997989902273,
+      28.13372400123626,
+      28.64921500440687,
+      27.224493998801336,
+      26.871893991483375,
+      28.246161004062742
+    ]
+  },
+  "two_workers": {
+    "prompt_tokens": 4,
+    "output_tokens": 16,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 470.078,
+      "prompt_per_token_ms": 117.5195,
+      "prompt_per_second": 8.50922612842975,
+      "predicted_n": 16,
+      "predicted_ms": 2485.026,
+      "predicted_per_token_ms": 165.6684,
+      "predicted_per_second": 6.036154148890193
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": 467.6589689916,
+    "inter_token_ms": [
+      187.6002789940685,
+      166.5246259944979,
+      169.45589700480923,
+      159.21959199476987,
+      151.47835601237603,
+      180.0674900005106,
+      164.3765129847452,
+      159.33814400341362,
+      161.85414101346396,
+      154.6816129994113,
+      167.00989700620994,
+      155.67880898015574,
+      178.08488101582043,
+      171.19562698644586,
+      170.5579580157064
+    ]
+  },
+  "reference_kernels": true,
+  "measurement_scope": "Local route then two externally forwarded workers, two threads per native process. Startup includes worker readiness for split placement. Model file cache can be warm. Token arrival uses the client clock. Sampled summed RSS covers requests and may count shared pages twice. Summed RSS excludes the forwarded worker. Physical identity requires the transport receipt.",
+  "identical_token_ids": false,
+  "token_ids": {
+    "baseline": [
+      11,
+      1052,
+      572,
+      264,
+      883,
+      6941,
+      3757,
+      879,
+      572,
+      1602,
+      1661,
+      518,
+      6888,
+      13,
+      1260,
+      10245
+    ],
+    "two_workers": [
+      11,
+      1052,
+      572,
+      264,
+      883,
+      6941,
+      3757,
+      13,
+      1260,
+      572,
+      264,
+      1602,
+      1661,
+      5458,
+      13,
+      1260
+    ]
+  },
+  "first_disagreement": {
+    "output_token_number": 8,
+    "baseline": [
+      {
+        "id": 879,
+        "logprob": -0.8039378523826599
+      },
+      {
+        "id": 13,
+        "logprob": -0.8887385725975037
+      },
+      {
+        "id": 11,
+        "logprob": -2.8531618118286133
+      }
+    ],
+    "two_workers": [
+      {
+        "id": 13,
+        "logprob": -0.8342300057411194
+      },
+      {
+        "id": 879,
+        "logprob": -0.8496584892272949
+      },
+      {
+        "id": 11,
+        "logprob": -2.876281499862671
+      }
+    ]
+  },
+  "streaming": {
+    "baseline": {
+      "route_start_to_ready_ms": 1069.9834690021817,
+      "first_request": {
+        "output_tokens": 16,
+        "first_token_ms": 61.430133995600045,
+        "request_ms": 528.4918809775263,
+        "inter_token_ms": [
+          32.44154099957086,
+          31.546209007501602,
+          37.005485995905474,
+          34.145425976021215,
+          32.74800500366837,
+          32.12282501044683,
+          32.45195301133208,
+          34.544658003142104,
+          31.44299698760733,
+          29.223997989902273,
+          28.13372400123626,
+          28.64921500440687,
+          27.224493998801336,
+          26.871893991483375,
+          28.246161004062742
+        ],
+        "generation_timings": {
+          "cache_n": 0,
+          "prompt_n": 4,
+          "prompt_ms": 60.556,
+          "prompt_per_token_ms": 15.139,
+          "prompt_per_second": 66.05456106744171,
+          "predicted_n": 16,
+          "predicted_ms": 466.757,
+          "predicted_per_token_ms": 31.117133333333335,
+          "predicted_per_second": 32.13663640823812
+        },
+        "route_start_to_first_token_ms": 1141.370186000131
+      },
+      "warm_requests": [
+        {
+          "output_tokens": 16,
+          "first_token_ms": 57.229055993957445,
+          "request_ms": 473.8544930005446,
+          "inter_token_ms": [
+            27.283828996587545,
+            29.690015013329685,
+            26.802202977705747,
+            27.530969004146755,
+            25.910343014402315,
+            29.03576599783264,
+            26.318870979594067,
+            26.698351022787392,
+            28.674069995759055,
+            28.04232100606896,
+            26.90087098744698,
+            26.638329989509657,
+            32.62608402292244,
+            27.698431978933513,
+            26.533505006227642
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 56.086,
+            "prompt_per_token_ms": 14.0215,
+            "prompt_per_second": 71.31904575116785,
+            "predicted_n": 16,
+            "predicted_ms": 416.335,
+            "predicted_per_token_ms": 27.755666666666666,
+            "predicted_per_second": 36.02867882834737
+          }
+        },
+        {
+          "output_tokens": 16,
+          "first_token_ms": 61.42363100661896,
+          "request_ms": 486.6312200028915,
+          "inter_token_ms": [
+            28.35571698960848,
+            26.789063005708158,
+            28.00327297882177,
+            26.712737017078325,
+            26.9512869999744,
+            28.125318000093102,
+            28.778596984921023,
+            26.46150000509806,
+            26.433234015712515,
+            30.0243700039573,
+            29.060144996037707,
+            28.837001998908818,
+            28.069442982086912,
+            33.30346700386144,
+            29.105830006301403
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 60.543,
+            "prompt_per_token_ms": 15.13575,
+            "prompt_per_second": 66.06874452868209,
+            "predicted_n": 16,
+            "predicted_ms": 425.057,
+            "predicted_per_token_ms": 28.337133333333334,
+            "predicted_per_second": 35.289384717814315
+          }
+        }
+      ],
+      "warm_median_first_token_ms": 59.3263435002882,
+      "warm_tokens_per_second": 33.30452180007843,
+      "sampled_peak_sum_rss_bytes": 555507712,
+      "rss_sample_interval_ms": 50,
+      "token_ids_sha256": "dc5a353995e1bc672f97687ed2b7f0a71e7aab40f59bae57b2bc3242a0388b3d"
+    },
+    "two_workers": {
+      "route_start_to_ready_ms": 26042.605644004652,
+      "first_request": {
+        "output_tokens": 16,
+        "first_token_ms": 467.6589689916,
+        "request_ms": 2965.038889000425,
+        "inter_token_ms": [
+          187.6002789940685,
+          166.5246259944979,
+          169.45589700480923,
+          159.21959199476987,
+          151.47835601237603,
+          180.0674900005106,
+          164.3765129847452,
+          159.33814400341362,
+          161.85414101346396,
+          154.6816129994113,
+          167.00989700620994,
+          155.67880898015574,
+          178.08488101582043,
+          171.19562698644586,
+          170.5579580157064
+        ],
+        "generation_timings": {
+          "cache_n": 0,
+          "prompt_n": 4,
+          "prompt_ms": 466.605,
+          "prompt_per_token_ms": 116.65125,
+          "prompt_per_second": 8.572561374181587,
+          "predicted_n": 16,
+          "predicted_ms": 2497.245,
+          "predicted_per_token_ms": 166.483,
+          "predicted_per_second": 6.006619294462498
+        },
+        "route_start_to_first_token_ms": 26511.14761500503
+      },
+      "warm_requests": [
+        {
+          "output_tokens": 16,
+          "first_token_ms": 6851.43420501845,
+          "request_ms": 9552.39801100106,
+          "inter_token_ms": [
+            172.76444999151863,
+            164.2825260059908,
+            170.64680298790336,
+            162.10607602261007,
+            167.02980099944398,
+            175.9802999731619,
+            159.59986200323328,
+            183.656436012825,
+            250.47714699758217,
+            176.11506799585186,
+            208.87622999725863,
+            190.2291660080664,
+            162.8204500011634,
+            184.13067600340582,
+            172.0562249829527
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 482.758,
+            "prompt_per_token_ms": 120.6895,
+            "prompt_per_second": 8.285724938789206,
+            "predicted_n": 16,
+            "predicted_ms": 2700.757,
+            "predicted_per_token_ms": 180.05046666666667,
+            "predicted_per_second": 5.553998378973006
+          }
+        },
+        {
+          "output_tokens": 16,
+          "first_token_ms": 477.5462609832175,
+          "request_ms": 3102.6754989870824,
+          "inter_token_ms": [
+            188.0274970026221,
+            202.87139201536775,
+            231.00398600217886,
+            171.2183189811185,
+            183.931309991749,
+            169.765090016881,
+            167.52550200908445,
+            175.71985299582593,
+            175.81951399915852,
+            161.7256309837103,
+            166.47153801750392,
+            162.01463298057206,
+            158.2846000092104,
+            154.04875500826165,
+            156.5471490030177
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 476.76,
+            "prompt_per_token_ms": 119.19,
+            "prompt_per_second": 8.389965601141036,
+            "predicted_n": 16,
+            "predicted_ms": 2625.027,
+            "predicted_per_token_ms": 175.0018,
+            "predicted_per_second": 5.714226939380052
+          }
+        }
+      ],
+      "warm_median_first_token_ms": 3664.4902330008335,
+      "warm_tokens_per_second": 2.5285676446443466,
+      "sampled_peak_sum_rss_bytes": 166432768,
+      "rss_sample_interval_ms": 50,
+      "token_ids_sha256": "5d0798adf08c5fa0300eecb48dda6aca6f630226905c14fd53a25a98a8c3aee3"
+    }
+  },
+  "host": {
+    "system": "Darwin",
+    "kernel_release": "24.6.0",
+    "architecture": "x86_64",
+    "logical_cpus": 16,
+    "os_version": "15.8.3",
+    "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz"
+  },
+  "generation_options": {
+    "prompt": "Once upon a time",
+    "seed": 42,
+    "temperature": 0,
+    "n_predict": 16,
+    "stream": false,
+    "cache_prompt": false
+  },
+  "requested_tokens": 16,
+  "warm_requests_per_route": 2,
+  "forwarded_second_worker": true,
+  "forwarded_first_worker": true,
+  "worker_loss": {
+    "first_token_seen": true,
+    "completed": false,
+    "error": "ValueError"
+  },
+  "transport": "ADB USB to temporary loopback CPU workers",
+  "phoneWorkerSha256": "97e17ae5a4eb0f7261f810af3ca5804f9dc39390827ebf2213af8920e7fb209e",
+  "interruptedPhone": "A202SH",
+  "batteryScope": "USB connected. Battery charge counters describe net battery flow. Instantaneous current is vendor-reported.",
+  "phones": [
+    {
+      "model": "SM-A207F",
+      "abi": "arm64-v8a",
+      "build": "samsung/a20sxx/a20s:11/RP1A.200720.012/A207FXXS5CWE1:user/release-keys",
+      "before": {
+        "battery": "AC powered: true\n  USB powered: false\n  Wireless powered: false\n  Max charging voltage: 5000000\n  level: 87\n  voltage: 4224\n  temperature: 316",
+        "thermalStatus": "Thermal Status: 0",
+        "memory": "MemTotal:        3627400 kB\nMemAvailable:    1171816 kB"
+      },
+      "after": {
+        "battery": "AC powered: true\n  USB powered: false\n  Wireless powered: false\n  Max charging voltage: 5000000\n  level: 87\n  voltage: 4132\n  temperature: 321",
+        "thermalStatus": "Thermal Status: 0",
+        "memory": "MemTotal:        3627400 kB\nMemAvailable:    1155660 kB"
+      },
+      "batterySamples": [
+        {
+          "hostMonotonicSeconds": 210070.255657819,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210073.455521263,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210077.165265698,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210081.005977304,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210084.233245357,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210087.666864604,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210090.844172946,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210093.990986278,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210097.208630768,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210100.382767976,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210103.563943026,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210106.710554585,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210109.914077752,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210113.113471234,
+          "vendorCurrentNowRaw": 265655,
+          "voltageMv": 4224,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 316,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210116.307146462,
+          "vendorCurrentNowRaw": -323028,
+          "voltageMv": 4132,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 321,
+          "levelPercent": 87
+        },
+        {
+          "hostMonotonicSeconds": 210119.498615226,
+          "vendorCurrentNowRaw": -323028,
+          "voltageMv": 4132,
+          "chargeCounterUah": 3112340,
+          "temperatureTenthsC": 321,
+          "levelPercent": 87
+        }
+      ]
+    },
+    {
+      "model": "A202SH",
+      "abi": "arm64-v8a",
+      "build": "SG/SGA202SH/Mineva:14/SA180/03.00.05:user/release-keys",
+      "before": {
+        "battery": "AC powered: false\n  USB powered: false\n  Wireless powered: false\n  Dock powered: false\n  Max charging voltage: 0\n  level: 26\n  voltage: 3791\n  temperature: 350",
+        "thermalStatus": "Thermal Status: 0",
+        "memory": "MemTotal:       11346512 kB\nMemAvailable:    4446968 kB"
+      },
+      "after": {
+        "battery": "AC powered: false\n  USB powered: false\n  Wireless powered: false\n  Dock powered: false\n  Max charging voltage: 0\n  level: 26\n  voltage: 3786\n  temperature: 350",
+        "thermalStatus": "Thermal Status: 0",
+        "memory": "MemTotal:       11346512 kB\nMemAvailable:    4620232 kB"
+      },
+      "batterySamples": [
+        {
+          "hostMonotonicSeconds": 210070.319446485,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1224528,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210073.518462572,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1224528,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210077.233195313,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1223548,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210081.07228041,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1223548,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210084.304728487,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1223548,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210087.728018664,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3791,
+          "chargeCounterUah": 1223548,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210090.901526075,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3767,
+          "chargeCounterUah": 1223057,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210094.080968996,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3767,
+          "chargeCounterUah": 1223057,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210097.286408896,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3767,
+          "chargeCounterUah": 1223057,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210100.426827717,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3767,
+          "chargeCounterUah": 1223057,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210103.621606659,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3767,
+          "chargeCounterUah": 1223057,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210106.776036938,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3789,
+          "chargeCounterUah": 1221586,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210109.97744599,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3789,
+          "chargeCounterUah": 1221586,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210113.176621544,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3789,
+          "chargeCounterUah": 1221586,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210116.366410156,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3789,
+          "chargeCounterUah": 1221586,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        },
+        {
+          "hostMonotonicSeconds": 210119.560554987,
+          "vendorCurrentNowRaw": null,
+          "voltageMv": 3786,
+          "chargeCounterUah": 1220115,
+          "temperatureTenthsC": 350,
+          "levelPercent": 26
+        }
+      ]
+    }
+  ],
+  "worker_placement": [
+    {
+      "rpcIndex": 0,
+      "assignedLayerIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reportedModelBufferMiB": 129.37,
+      "phoneModel": "SM-A207F"
+    },
+    {
+      "rpcIndex": 1,
+      "assignedLayerIndices": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "reportedModelBufferMiB": 244.33,
+      "phoneModel": "A202SH"
+    }
+  ],
+  "date": "2026-11-30",
+  "coordinator": "Intel Mac; CPU model server",
+  "fixturePrompt": "Once upon a time",
+  "rawFileSha256": {
+    "distributed.log": "642ba04d825ec6a17d2785bed309cc26e4d8986c92c66411bf9454f4c037608b",
+    "phone-worker-0.log": "12b5b25ccc6ad9d60e1d9396981e4a9dea456c250d91475deaf28be8bd998160",
+    "phone-worker-1.log": "12ed5e5cfe0dd9840e9402da28ecc72b0448076e38508f4e4e4d33af65b39a96",
+    "baseline-response.json": "e27cf2741768fc2d734497c306718283a31d525f0008914ec4f5ec3c9e3d1bdc",
+    "baseline.log": "09fe60af72dd30d39f46a0a42d9113685e810c0277157160f1a6dea093c7f4f6",
+    "distributed-response.json": "9ff7ec4c896eb06268122caeee650fdf82ba1705a380203477587c35972bc114"
+  },
+  "rssScope": "Host process RSS. Android worker RSS excluded.",
+  "qualification": "Exact greedy token mismatch"
+}
