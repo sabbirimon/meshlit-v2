@@ -881,7 +881,7 @@ async function activate(context) {
             } catch(err) { panel?.webview.postMessage({type:'error',text:err.name==='AbortError'?'Generation stopped.':err.name==='TimeoutError'?'The model timed out. Check Models & providers, then retry.':err.message}); }
         });
     }
-    for(const [cmd,fn] of Object.entries({chat,exportChat:exportConversation,management:()=>go('management'),tools:()=>go('tools'),settings:()=>go('settings'),models:()=>go('models'),ide,cpu,pair,guardrails,control})) {
+    for(const [cmd,fn] of Object.entries({hyperlRuntime:()=>require('./hyperl-manager.cjs')(vscode,context),chat,exportChat:exportConversation,management:()=>go('management'),tools:()=>go('tools'),settings:()=>go('settings'),models:()=>go('models'),ide,cpu,pair,guardrails,control})) {
         context.subscriptions.push(vscode.commands.registerCommand('meshlit.studio.'+cmd,async()=>{try {return await fn();} catch(err){vscode.window.showErrorMessage(err.message);}}));
     }
     context.subscriptions.push({dispose:()=>{active?.abort();local.stop();}});

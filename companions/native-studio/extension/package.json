@@ -56,6 +56,10 @@
     ],
     "commands": [
       {
+        "command": "meshlit.studio.hyperlRuntime",
+        "title": "Meshlit: Manage HyperL runtime"
+      },
+      {
         "command": "meshlit.studio.chat",
         "title": "Meshlit: General Chat"
       },

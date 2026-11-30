@@ -1,3 +1,4 @@
+import { webview } from '@kit.ArkWeb';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { HostClient, Turn, HostReply } from '../client/HostClient';
@@ -29,6 +30,8 @@ struct Index {
   @State private outputLimit: number = 2048;
   @State private usage: string = '';
   @State private nativeAvailable: boolean = false;
+  @State private hyperl: boolean = false;
+  private hyperlWeb: webview.WebviewController = new webview.WebviewController();
   private store?: preferences.Preferences;
   private client: HostClient = new HostClient();
   private revision: number = 0;
@@ -101,6 +104,7 @@ struct Index {
       Text(this.t('Output limit', '输出上限') + ': ' + this.outputLimit).fontColor(this.palette().foreground)
       Slider({ value: this.outputLimit, min: 64, max: 4096, step: 64 }).onChange((value: number) => { this.outputLimit = Math.round(value); })
       Text(this.nativeAvailable ? this.t('Native engine available', '本地引擎可用') : this.t('Native local LLM: unavailable. No JNI or Android APK is used on NEXT.', '本地 LLM 不可用。NEXT 不使用 JNI 或 Android APK。')).fontColor(this.palette().foreground).fontSize(13)
+      Button(this.t('Manage HyperL runtime', '管理 HyperL 运行时')).onClick(() => { this.hyperl = true; })
       Button(this.t('Done', '完成')).onClick(() => { this.settings = false; })
     }.padding(12).width('100%').alignItems(HorizontalAlign.Start)
   }
@@ -141,6 +145,11 @@ struct Index {
         Button(this.t('Settings', '设置')).onClick(() => { this.settings = !this.settings; })
       }.padding({ left: 12, right: 12, top: 4, bottom: 4 }).height(52).width('100%')
       if (this.error) { Text(this.t('Action failed. Check settings, TLS, token, context size or preferences storage.', '操作失败。请检查设置、TLS、令牌、上下文长度或设置存储。')).fontColor('#F87171').padding(16) }
+      if (this.hyperl) {
+        Button(this.t('Back to settings', '返回设置')).onClick(() => { this.hyperl = false; this.settings = true; })
+        Web({ src: $rawfile('hyperl-runtime.html'), controller: this.hyperlWeb })
+          .javaScriptAccess(true).domStorageAccess(true).layoutWeight(1).width('100%')
+      } else {
       Scroll() {
         if (this.settings) { this.SettingsPanel() }
         else {
@@ -160,7 +169,8 @@ struct Index {
           }.padding(12).width('100%').alignItems(HorizontalAlign.Start)
         }
       }.layoutWeight(1).width('100%')
-      if (!this.settings) {
+      }
+      if (!this.settings && !this.hyperl) {
         Row({ space: 10 }) {
           TextInput({ text: this.prompt, placeholder: this.t('Ask Meshlit', '向 Meshlit 提问') }).layoutWeight(1).onChange((value: string) => { this.prompt = value.slice(0, 131072); })
           Button(this.busy ? this.t('Stop', '停止') : this.t('Send ↑', '发送 ↑')).enabled(this.busy || (this.network && this.models.length > 0 && !!this.prompt.trim())).onClick(() => { if (this.busy) this.stop(); else this.send(); })

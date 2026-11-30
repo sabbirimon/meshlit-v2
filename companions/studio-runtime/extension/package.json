@@ -19,6 +19,10 @@
   "contributes": {
     "commands": [
       {
+        "command": "meshlit.hyperlRuntime",
+        "title": "Meshlit: Manage HyperL runtime"
+      },
+      {
         "command": "meshlit.deviceConnections",
         "title": "Meshlit: Device Connection Assistance"
       },

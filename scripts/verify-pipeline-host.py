@@ -52,8 +52,17 @@ def main():
         options={'prompt':'Once upon a time','seed':42,'temperature':0,'n_predict':32,'stream':False,'cache_prompt':False}
         number,proc=server('baseline');baseline=request(number,'/completion',options);stop(proc)
         workers=[port(),port()]
-        for i,p in enumerate(workers):launch('worker'+str(i),[str(binary/'ggml-rpc-server'),'-H','127.0.0.1','-p',str(p),'-t','2','-d','CPU'])
-        time.sleep(.5);number,proc=server('distributed',','.join('127.0.0.1:'+str(p) for p in workers));distributed=request(number,'/completion',options)
+        for i,p in enumerate(workers):
+            worker=launch('worker'+str(i),[str(binary/'ggml-rpc-server'),'-H','127.0.0.1','-p',str(p),'-t','2','-d','CPU'])
+            deadline=time.monotonic()+30
+            while worker.poll() is None:
+                try:
+                    with socket.create_connection(('127.0.0.1',p),timeout=1): break
+                except OSError:
+                    if time.monotonic()>=deadline: raise TimeoutError('Native worker readiness deadline')
+                    time.sleep(.1)
+            else: raise RuntimeError('Native worker exited before readiness')
+        number,proc=server('distributed',','.join('127.0.0.1:'+str(p) for p in workers));distributed=request(number,'/completion',options)
         logs[-1].flush();text=(args.output/'distributed.log').read_text()
         identical=baseline['content']==distributed['content'];placement=all(('assigned to device RPC'+str(i)) in text and ('127.0.0.1:'+str(workers[i])+'] model buffer size') in text for i in range(2))
         for name,value in [('baseline-response',baseline),('distributed-response',distributed)]:(args.output/(name+'.json')).write_text(json.dumps(value,indent=2))

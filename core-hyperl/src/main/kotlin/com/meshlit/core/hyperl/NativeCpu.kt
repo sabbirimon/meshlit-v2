@@ -1,3 +1,4 @@
+// Modified 2026-11-30: native admission and execution report the same memory plan.
 // SPDX-License-Identifier: LicenseRef-HyperL-Community-1.0
 package com.meshlit.core.hyperl
 
@@ -6,26 +7,28 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 
 /** Explicit bundled C99 ABI. No fallback, download, shell, GPU or LLM substitution. */
+data class NativeCpuExecution(val values: FloatArray, val plan: HyperLArrayPlan)
+
 object NativeCpu {
     private val loaded by lazy {
         System.loadLibrary("meshlit_hyperl")
         check(NativeBridge.version() == HyperLContract.RUNTIME_REVISION) { "Native HyperL revision mismatch" }
         true
     }
-    suspend fun execute(program: HyperLProgram, inputs: Map<String, FloatArray>, budget: Long): FloatArray {
+    fun plan(program: HyperLProgram, inputs: Map<String, FloatArray>, budget: Long): HyperLArrayPlan =
+        HyperLAdmission.calculate(program, inputs, budget, nativeCopies = true)
+
+    suspend fun execute(program: HyperLProgram, inputs: Map<String, FloatArray>, budget: Long): FloatArray =
+        executeWithPlan(program, inputs, budget).values
+
+    suspend fun executeWithPlan(program: HyperLProgram, inputs: Map<String, FloatArray>, budget: Long): NativeCpuExecution {
         val context = currentCoroutineContext()
         context.ensureActive()
         val owned = program.copy(inputs = program.inputs.toSet(), instructions = program.instructions.map { it.copy(inputs = it.inputs.toList()) })
         val vectors = inputs.toMap()
-        val plan = HyperLAdmission.plan(owned, vectors, budget)
+        val plan = plan(owned, vectors, budget)
         HyperLAdmission.requireAdmission(plan)
         val names = owned.inputs.sorted() + owned.instructions.map { it.output }
-        val lengths = vectors.mapValues { it.value.size }.toMutableMap()
-        owned.instructions.forEach { lengths[it.output] = if (it.operation == "sum") 1 else lengths.getValue(it.inputs.first()) }
-        val outputLength = lengths.getValue(owned.output)
-        require(plan.estimatedBytes + plan.inputBytes + outputLength.toLong() * 4 <= plan.headroomBytes) {
-            "Native JNI snapshots exceed selected budget or observed heap headroom"
-        }
         check(loaded)
         val result = NativeBridge.execute(
             owned.inputs.sorted().map { vectors.getValue(it) }.toTypedArray(),
@@ -34,7 +37,7 @@ object NativeCpu {
             owned.instructions.map { if (it.inputs.size == 2) names.indexOf(it.inputs[1]) else 0 }.toIntArray(),
             names.indexOf(owned.output), NativeCancellation { !context.isActive })
         context.ensureActive()
-        return result
+        return NativeCpuExecution(result, plan)
     }
     suspend fun precise(values: FloatArray, budget: Long): Float {
         require(values.size in 1..HyperLContract.MAX_VECTOR_ELEMENTS && budget in 1..1024L * 1024 * 1024)

@@ -1,0 +1,32 @@
+# Meshlit build progress
+
+30 November 2026. Meshlit is a client of HyperL. Meshlit owns user jobs, device approvals, Stop, workload contention and the final user-visible status. A selected HyperL provider owns its memory admission and numeric result. The recipe workbench has one execution call and no independent retry queue.
+
+## Current implementation
+
+| Work | Evidence |
+| --- | --- |
+| First recipe | Native preview and execution use the same graph traversal and JNI copy budget. Execution returns the admitted plan with its numeric output. The Android receipt includes the runtime revision and SHA-256 of the packaged library selected by the class loader. Cancellation and rejection follow the same operation gate as execution. |
+| Independent installation | Android V1/V2, Studio and desktop clients expose a runtime manager. Install fetches the signed latest stable portable CPU release. The client checks its ABI, signature, binary, notices and numeric self-test before atomically replacing the active version. The Android build property `-Pmeshlit.bundleHyperL=false` omits the older JNI provider. It can be retained for offline-first deployments. |
+| Offline rollback | One prior version and its notices are retained per client profile. Rollback verifies them, runs a self-test, and commits locally. A failed install leaves both versions available. The highest accepted release sequence survives rollback. In Chromium two distinct signed fixtures passed install, update, restart, offline rollback, offline execution and manual re-update. Invalid signatures, checksums, ABI and obsolete manifests were rejected. |
+| Host workers | The pinned build emits a worker manifest. The host checks revision, ABI and bytes before launching a private executable copy. New pairings retain an advertised digest. Worker measurements now carry sample age and the coordinator charges round-trip time. Existing clients without age retain their original wall-clock observation and skew limits. A real loopback TLS capability query returned the built binary digest. A mismatched binary was rejected. |
+| Local checkpoints | A local native model session runs against a private, content-addressed copy. Loading requires temporary storage for one extra model copy plus 64 MiB of reserve. Stopping clears the session copy. Checkpoint save and restore refer to the model and server identities captured at load. Model import during a live session and same-token restore on physical hardware are qualification gates. |
+| Platform coverage | The experimental HarmonyOS client exposes the same manager in source. Its SDK, secure storage origin, WASM worker support and device behavior require qualification. |
+
+## Build receipts
+
+Both Android debug flavors assembled with their JNI provider omitted. APK inspection verified the manager is present and neither the portable binary nor the HyperL JNI library is packaged in that configuration. Both debug lint tasks passed for this build. The host JNI suite passed all 19 tests. The desktop Compose module compiled, and the primary Studio VSIX was assembled with the manager.
+
+On this Intel host, native single-process generation and two local RPC workers produced the same 32-token output on a 491,400,032-byte model. Both worker buffers were populated. Readiness now waits for each actual loopback worker port before the placement trial. This receipt covers one host under concurrent build load. Cross-device latency, first-token latency and sustained throughput still require separate runs. [Numeric receipt](docs/architecture/evidence/cpu-layer-placement-2026-11-30.json)
+
+## Release and use
+
+In Android, open Settings → HyperL, review the terms and open **Manage downloadable HyperL runtime**. In Studio, use **Meshlit: Manage HyperL runtime**. In desktop Compose, use the HyperL panel. Select **Install or update** to contact the public binary channel. **Roll back** becomes available after the second successful installation. Keep the same browser profile for desktop updates. Clearing client storage removes the installed runtimes and rollback history.
+
+The first downloadable provider supports FP32 add, multiply, ReLU and ordered sum. The manager displays the installed version and its notices. Run the downloadable provider in the manager. The existing native workbench and model inference have their own providers. A single HyperL release can serve multiple Meshlit releases that implement this ABI.
+
+## Next qualification
+
+Run one paired phone through admission, worker loss, Stop, stale-result fencing and recovery. Bind job and attempt identities before enabling retries. Measure thermals, power, sample age and model capacity on real phones. Compare local latency with split-model capacity. Inspect the shipping APK's network destinations from launch through shutdown. The inherited Pages build and deploy jobs now skip private repositories. Hosted Actions remain disabled pending a full workflow review.
+
+[Ownership audit and acceptance criteria](docs/architecture/COMPUTE_OWNERSHIP.md) · [Binary channel](https://github.com/sabbirimon/hyperl-releases)

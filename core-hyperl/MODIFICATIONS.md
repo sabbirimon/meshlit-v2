@@ -21,3 +21,5 @@ mean every component is included in Android. This module performs preprocessing
 and encrypted datasets, not LLM inference or distributed model execution.
 
 2026-11-02: Kotlin CPU elementwise steps use bounded coroutine workers for vectors of at least 8,192 elements. Ordered sums remain sequential; per-step barriers preserve graph dependencies. Pinned C99/JNI kernels remain unchanged. Android wrapper shares the adaptive heavy-work budget.
+
+On 30 November 2026 the Kotlin CPU adapter gained a shared admission calculation for native preview and execution, including JNI copies. The app displays the plan returned with the result.

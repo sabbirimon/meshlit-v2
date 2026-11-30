@@ -15,6 +15,13 @@ class NativeCpuTest {
         assertEquals(1f,NativeCpu.precise(floatArrayOf(16777216f,1f,-16777216f),16L*1024*1024),0f)
         try{NativeCpu.precise(floatArrayOf(Float.NaN),16L*1024*1024);fail("Nonfinite")}catch(_:IllegalArgumentException){}
         val r=HyperLLibrary.recipe("relu")
+        val minimum = NativeCpu.plan(r.program, r.example, 16L*1024*1024).estimatedBytes
+        assertFalse(NativeCpu.plan(r.program, r.example, minimum - 1).admitted)
+        try { NativeCpu.execute(r.program, r.example, minimum - 1); fail("Native snapshot budget") }
+        catch (_: IllegalArgumentException) {}
+        val actual = NativeCpu.executeWithPlan(r.program, r.example, minimum)
+        assertEquals(NativeCpu.plan(r.program, r.example, minimum), actual.plan)
+        assertArrayEquals(HyperLCpuBackend().execute(r.program, r.example), actual.values, 0f)
         try{NativeCpu.execute(r.program,r.example,1);fail("Budget")}catch(_:IllegalArgumentException){}
         try{NativeBridge.execute(arrayOf(floatArrayOf(1f)),intArrayOf(99),intArrayOf(0),intArrayOf(0),1,NativeCancellation{false});fail("Opcode")}catch(_:IllegalArgumentException){}
         try{NativeBridge.execute(arrayOf(floatArrayOf(1f)),intArrayOf(3),intArrayOf(1),intArrayOf(0),1,NativeCancellation{false});fail("Dependency")}catch(_:IllegalArgumentException){}

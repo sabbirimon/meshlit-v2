@@ -35,7 +35,7 @@ import java.util.Date
 import javax.net.ssl.*
 import javax.security.auth.x500.X500Principal
 
-@Serializable data class PipelinePeer(val host:String,val port:Int,val fingerprint:String,val token:String,val weight:Int=1,val group:String="default")
+@Serializable data class PipelinePeer(val host:String,val port:Int,val fingerprint:String,val token:String,val weight:Int=1,val group:String="default",val runtimeSha256:String?=null)
 data class PipelineStatus(val worker:Boolean=false,val coordinator:Boolean=false,val starting:Boolean=false,
     val error:String?=null,val log:List<String> = emptyList(),val coordinatorId:String?=null,val memoryBudgetBytes:Long=0,val local:Boolean=false,val estimatedKvBytes:Long=0,val estimatedWorkerBytes:List<Long> = emptyList(),val plannedCoordinatorLayers:Int=0,val plannedWorkerLayers:List<Int> = emptyList(),
     val repairing:Boolean=false,val repairNotice:String?=null)
@@ -54,8 +54,12 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
     private val credentials by lazy { EncryptedCredentialStore(context,"pipeline-pairing") }
     private val _status=MutableStateFlow(PipelineStatus())
     val status=_status.asStateFlow()
-    private data class NativeSession(val port:Int,val token:String,val path:String,val options:ModelRuntimeOptions,val local:Boolean)
+    private data class NativeSession(val port:Int,val token:String,val path:String,val options:ModelRuntimeOptions,val local:Boolean,
+        val modelDigest:String,val runtimeDigest:String)
     private var nativeSession:NativeSession?=null
+    // The library may replace the original path while the native process still maps its old bytes.
+    private val localModelSlot by lazy { File(context.noBackupFilesDir, "native-model-session") }
+
     private val slotDirectory=File(context.filesDir,"native-slot-staging").apply{
         check(mkdirs() || isDirectory);listFiles()?.forEach{check(it.delete()){"Cannot clear old unencrypted slot staging"}}
     }
@@ -122,16 +126,30 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         require(peers.map { "${it.host}:${it.port}" }.distinct().size==peers.size) {"Duplicate workers"}
         credentials.put("peers",Json.encodeToString(peers))
     }
+    private fun readWorker(peer: PipelinePeer, pairing: Boolean = false): NodeOffer {
+        val start = android.os.SystemClock.elapsedRealtime()
+        val data = RpcTunnel.queryCapabilities(peer.host,peer.port,peer.fingerprint,peer.token)
+        val payload = wireJson.parseToJsonElement(data).jsonObject
+        require("sampleAgeMs" in payload || "observedAtMs" in payload) { "Missing worker observation time" }
+        val remote = wireJson.decodeFromJsonElement<NodeOffer>(payload)
+        val digest = remote.runtimeSha256
+        require(digest == null || digest.matches(Regex("[a-f0-9]{64}"))) { "Invalid worker binary digest" }
+        if (remote.deviceClass !in setOf("phone", "tablet")) {
+            require(digest != null) { "Host needs a verified worker build manifest" }
+            require(pairing || peer.runtimeSha256 != null) { "Review and pair this host binary before use" }
+        }
+        if (peer.runtimeSha256 != null) require(peer.runtimeSha256 == digest) { "Worker binary changed. Review and pair again." }
+        return remote.atReceipt(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime() - start)
+    }
     /** Approve only a live worker that proves possession of the pinned TLS key and pairing token. */
     suspend fun verifyAndSavePeer(peer:PipelinePeer):List<PipelinePeer> = withContext(Dispatchers.IO) {
         require(peer.host.isNotBlank() && peer.host.length<=253 && peer.host.none{it.isWhitespace() || it in "/?#@"})
-        val response=RpcTunnel.queryCapabilities(peer.host,peer.port,peer.fingerprint,peer.token)
-        val remote=wireJson.decodeFromString<NodeOffer>(response)
+        val remote=readWorker(peer,pairing=true)
         requirePairableWorker(remote,offer().nodeId)
         require(peers().none { existing ->
             existing.host==peer.host && existing.port==peer.port
         }) { "This worker is already paired" }
-        val updated=peers()+peer.copy(group=activeGroup())
+        val updated=peers()+peer.copy(group=activeGroup(),runtimeSha256=remote.runtimeSha256)
         savePeers(updated)
         groupPeers()
     }
@@ -141,8 +159,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         groupPeers().map { peer ->
             val started=android.os.SystemClock.elapsedRealtime()
             val result=runCatching {
-                wireJson.decodeFromString<NodeOffer>(RpcTunnel.queryCapabilities(peer.host,peer.port,peer.fingerprint,peer.token))
-                    .copy(observedAtMs=System.currentTimeMillis())
+                readWorker(peer)
             }
             val latency=android.os.SystemClock.elapsedRealtime()-started
             result.fold(
@@ -241,13 +258,15 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
     private fun stopWorkerInternal(){workerTunnel?.close();workerTunnel=null;val process=worker;worker=null;workerStartedAtMs=null;workerThreadHint=null;process?.destroy();_status.update{it.copy(worker=false)}}
     suspend fun stopWorker()=lock.withLock {stopWorkerInternal();stopServiceIfIdle()}
     private fun offer():NodeOffer {
+        val sampled = android.os.SystemClock.elapsedRealtime()
         val memory=ActivityManager.MemoryInfo().also{context.getSystemService(ActivityManager::class.java).getMemoryInfo(it)}
         val id=credentials.get("node-id") ?: java.util.UUID.randomUUID().toString().also{credentials.put("node-id",it)}
         return NodeOffer(id,Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",memory.availMem,context.filesDir.usableSpace,
             ClusterNegotiation.REVISION,workerAllowed=worker!=null,
             thermalStatus=if(Build.VERSION.SDK_INT>=29) context.getSystemService(PowerManager::class.java).currentThermalStatus else 0,
             deviceClass=if(context.resources.configuration.smallestScreenWidthDp>=600) "tablet" else "phone",
-            backend="CPU",cpuThreads=workerThreadHint ?: com.meshlit.models.AccelerationPreferences(context).effectiveThreads(),workerStartedAtMs=workerStartedAtMs)
+            backend="CPU",cpuThreads=workerThreadHint ?: com.meshlit.models.AccelerationPreferences(context).effectiveThreads(),workerStartedAtMs=workerStartedAtMs,
+            sampleAgeMs=android.os.SystemClock.elapsedRealtime()-sampled)
     }
     /** Query only explicitly paired workers. Local model ownership limits current
      * activation to this coordinator; the election contract also supports remote owners. */
@@ -272,8 +291,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         val observedAtElapsedMs=android.os.SystemClock.elapsedRealtime()
         val scan=withTimeoutOrNull(25_000) {
             scanPipelineOffers(approvedGroup,allowUnreachable=repairFrom!=null) { peer ->
-                val response=runInterruptible { RpcTunnel.queryCapabilities(peer.host,peer.port,peer.fingerprint,peer.token) }
-                wireJson.decodeFromString<NodeOffer>(response).copy(observedAtMs=System.currentTimeMillis())
+                runInterruptible { readWorker(peer) }
             }
         } ?: error("Approved worker checks exceeded the admission time limit")
         if(repairFrom!=null) require(scan.unreachable.any { unavailable ->
@@ -325,14 +343,20 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                         val httpPort=port();val token=randomToken()
                         keyFile=File(context.filesDir,"pipeline-api-key").apply{writeText(token);setReadable(false,false);setReadable(true,true)}
                         com.meshlit.power.PowerRepository(context).loadBlockReason()?.let{error(it)}
-                        val args=mutableListOf("-m",path,"-c","$contextSize","-t","${com.meshlit.models.AccelerationPreferences(context).effectiveThreads()}","--parallel","1",
+                        val model = if (admission == null) {
+                            ModelFiles.installForSdk(File(path), localModelSlot)
+                        } else null
+                        val loadedPath = model?.second?.absolutePath ?: path
+                        val loadedDigest = model?.first?.removePrefix("local-") ?: requireNotNull(admission).modelSha256
+                        val runtimeDigest = ModelFiles.sha256(executable("server"))
+                        val args=mutableListOf("-m",loadedPath,"-c","$contextSize","-t","${com.meshlit.models.AccelerationPreferences(context).effectiveThreads()}","--parallel","1",
                             "--host","127.0.0.1","--port","$httpPort","--api-key-file",keyFile!!.absolutePath,
                             "--cache-type-k",options.keyCacheType,"--cache-type-v","f16",
                             "--no-webui","--no-warmup","--fit","off","--slots","--slot-save-path",slotDirectory.absolutePath+"/")
                         args+=nativePlacementArgs(endpoints,paired.map{it.weight},admission?.coordinatorLayers ?: 0,admission?.totalLayers)
                         requireCurrentAdmission()
                         server=launch("server",args)
-                        nativeSession=NativeSession(httpPort,token,path,options,paired.isEmpty())
+                        nativeSession=NativeSession(httpPort,token,loadedPath,options,paired.isEmpty(),loadedDigest,runtimeDigest)
                         val client=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY)
                             .callTimeout(2,java.util.concurrent.TimeUnit.SECONDS).build()
                         withTimeout(180000) {
@@ -403,7 +427,18 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             stopServiceIfIdle()
         }
     }
-    private fun stopServerInternal(){val process=server;server=null;nativeSession=null;process?.destroy();bridges.forEach{it.close()};bridges.clear();keyFile?.delete();keyFile=null;_status.update{it.copy(coordinator=false,local=false)}}
+    private fun stopServerInternal() {
+        val process=server
+        server=null
+        nativeSession=null
+        process?.destroy()
+        bridges.forEach { it.close() }
+        bridges.clear()
+        keyFile?.delete()
+        keyFile=null
+        _status.update { it.copy(coordinator=false,local=false) }
+        check(!localModelSlot.exists() || localModelSlot.deleteRecursively()) { "Could not clear previous native model session" }
+    }
     suspend fun checkpointList()=lock.withLock{withContext(Dispatchers.IO){checkpoints.list()}}
     suspend fun deleteCheckpoint(id:String)=lock.withLock{withContext(Dispatchers.IO){checkpoints.delete(id)}}
     suspend fun saveCheckpoint():NativeCheckpoint=inference.withExternalEngine("llama-native-local") {
@@ -419,7 +454,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                 val tokens=response["n_saved"]?.jsonPrimitive?.intOrNull ?: error("Native runtime did not confirm saved tokens")
                 require(tokens in 1..session.options.contextSize && raw.length()==response["n_written"]?.jsonPrimitive?.longOrNull){"Native snapshot was not verified"}
                 currentCoroutineContext().ensureActive()
-                checkpoints.save(raw,ModelFiles.sha256(File(session.path)),ModelFiles.sha256(executable("server")),session.options,tokens)
+                checkpoints.save(raw,session.modelDigest,session.runtimeDigest,session.options,tokens)
             } finally{check(!raw.exists() || raw.delete()){"Cannot remove unencrypted checkpoint staging"}}
         }}
     }
@@ -429,7 +464,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             checkpointResources(checkpoints.list().single{it.id==id}.bytes)
             val raw=File(slotDirectory,"checkpoint.bin")
             try {
-                val item=checkpoints.restore(id,raw,ModelFiles.sha256(File(session.path)),ModelFiles.sha256(executable("server")),session.options)
+                val item=checkpoints.restore(id,raw,session.modelDigest,session.runtimeDigest,session.options)
                 currentCoroutineContext().ensureActive()
                 val response=slotCommand(session,"restore",raw.name)
                 require(response["n_restored"]?.jsonPrimitive?.intOrNull==item.tokens && response["n_read"]?.jsonPrimitive?.longOrNull==item.bytes){"Native runtime did not confirm checkpoint restoration"}

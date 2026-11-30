@@ -528,6 +528,9 @@ Prompts, replies, credentials, URLs, paths and command arguments are excluded. U
 
 ## HyperL local libraries
 
+Open **Manage downloadable HyperL runtime** to use the independently released CPU provider. **Install or update** contacts the public binary channel and verifies the latest compatible stable binary and its notices. After a second installation, **Roll back** restores the previous working version offline. The manager runs vector programs locally and reports the runtime version and binary digest with the result. Download-only builds use this manager for CPU execution.
+
+
 Open Settings → HyperL libraries in either app flavor. Choose one of twelve recipes,
 review/edit the program and inputs, select an array budget and Validate before Run CPU.
 Weighted ReLU uses x=[-1,2,3], w=[2,3,4] and returns [0,6,12]. Stop cancels local work.

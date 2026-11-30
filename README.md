@@ -127,7 +127,9 @@ To contribute a hardware result, include the device, build, model and quantizati
 
 ## License and upstream credit
 
-Meshlit's application source retains its existing [Apache-2.0 license](LICENSE).
+The new original portable runtime manager has [separate private terms](PRIVATE-LICENSE.md). Authorized Meshlit users may run it and install, update or roll back HyperL binaries. [Runtime manager and build progress](BUILD_PROGRESS.md)
+
+Meshlit's previously published application source retains its existing [Apache-2.0 license](LICENSE).
 The separate [core-hyperl](core-hyperl/LICENSE) alpha.6 module contains newly covered
 HyperL Community and Enterprise licensed code, with earlier Apache grants preserved.
 See [its scope and modifications](core-hyperl/MODIFICATIONS.md). Third-party

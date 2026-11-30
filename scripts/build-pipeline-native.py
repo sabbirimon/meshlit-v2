@@ -4,6 +4,8 @@ Android artifacts are install-time native libraries containing PIE executables;
 they do not replace the RunAnywhere SDK libraries.
 """
 import argparse
+import hashlib
+import platform
 import json
 import os
 from pathlib import Path
@@ -25,6 +27,8 @@ def main():
     expected = json.loads((ROOT / 'vendored/sources.lock.json').read_text())['sources']['runanywhere-llama']['revision']
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip() != expected:
         raise SystemExit('Source revision differs from reviewed pin')
+    if subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],cwd=source):
+        raise SystemExit('Build manifest requires a clean pinned source checkout')
     if args.android and args.backend not in ['cpu','vulkan','opencl']:
         parser.error('Android builds only expose CPU/Vulkan/OpenCL; vendor desktop backends need their host toolchains')
     if args.backend == 'metal' and os.name == 'nt':
@@ -55,6 +59,15 @@ def main():
             subprocess.run([str(strip),'--strip-unneeded',str(out / dst)],check=True)
         print('Install-time executables:',out)
     else:
+        binaries = list((build/'bin').rglob('ggml-rpc-server.exe' if os.name=='nt' else 'ggml-rpc-server'))
+        worker, = binaries
+        manifest = {'format':'meshlit-host-worker/1','runtimeRevision':expected,'abi':platform.machine(),
+                    'backend':args.backend,'sha256':hashlib.sha256(worker.read_bytes()).hexdigest()}
+        dest = worker.with_name(worker.name+'.json')
+        temp = dest.with_suffix('.json.tmp')
+        temp.write_text(json.dumps(manifest,indent=2)+'\n')
+        temp.replace(dest)
+        print('Worker manifest:',dest)
         print('Host proof executables:',build / 'bin')
         print('Verify backend with llama-server --list-devices before advertising it; CPU-only Android is the tested default.')
 if __name__ == '__main__':

@@ -1,3 +1,4 @@
+// Modified 2026-11-30: share shape traversal with native JNI admission.
 // SPDX-License-Identifier: LicenseRef-HyperL-Community-1.0
 // Earlier Apache-2.0 rights remain; see core-hyperl/LICENSE and NOTICE.
 package com.meshlit.core.hyperl
@@ -8,7 +9,11 @@ object HyperLAdmission {
     const val DEFAULT_BUDGET=16L*1024*1024
     fun plan(program:HyperLProgram,inputs:Map<String,FloatArray>,budgetBytes:Long=DEFAULT_BUDGET,
              heapLimitBytes:Long=Runtime.getRuntime().maxMemory(),
-             heapUsedBytes:Long=Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory()):HyperLArrayPlan {
+             heapUsedBytes:Long=Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory()):HyperLArrayPlan = calculate(program, inputs, budgetBytes, false, heapLimitBytes, heapUsedBytes)
+
+    internal fun calculate(program: HyperLProgram, inputs: Map<String, FloatArray>, budgetBytes: Long,
+                           nativeCopies: Boolean, heapLimitBytes: Long = Runtime.getRuntime().maxMemory(),
+                           heapUsedBytes: Long = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()): HyperLArrayPlan {
         program.validate();require(inputs.keys==program.inputs){"Input names do not match program"}
         require(budgetBytes in 1..1024L*1024*1024 && heapLimitBytes>0 && heapUsedBytes in 0..heapLimitBytes)
         require(inputs.values.all{it.size in 1..HyperLContract.MAX_VECTOR_ELEMENTS}){"Vector length limit"}
@@ -19,7 +24,9 @@ object HyperLAdmission {
             require(step.operation !in setOf("add","multiply") || a==lengths.getValue(step.inputs[1])){"HyperL shape mismatch; no implicit broadcasting"}
             val n=if(step.operation=="sum")1 else a;lengths[step.output]=n;retained+=n
         }
-        val estimate=(inputElements+retained+lengths.getValue(program.output))*4+32L*(inputs.size*2+program.instructions.size+1)+65536
+        val outputElements = lengths.getValue(program.output)
+        val jniElements = if (nativeCopies) inputElements + outputElements else 0L
+        val estimate=(inputElements+retained+outputElements+jniElements)*4+32L*(inputs.size*2+program.instructions.size+1)+65536
         val headroom=minOf(budgetBytes,(heapLimitBytes-heapUsedBytes-32L*1024*1024).coerceAtLeast(0)/2)
         return HyperLArrayPlan(inputElements*4,retained*4,estimate,budgetBytes,headroom,retained<=HyperLContract.MAX_RETAINED_ELEMENTS && estimate<=headroom)
     }

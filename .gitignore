@@ -112,3 +112,5 @@ ohosApp/signing-config*.json5
 
 # JVM crash dumps can contain memory-resident secrets and are never source.
 *.hprof
+
+/ohosApp/entry/src/main/resources/rawfile/hyperl-runtime.html

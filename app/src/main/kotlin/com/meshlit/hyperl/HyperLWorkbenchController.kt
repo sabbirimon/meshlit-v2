@@ -1,3 +1,4 @@
+// Modified 2026-11-30: native admission and execution report the same memory plan.
 package com.meshlit.hyperl
 
 import com.meshlit.core.common.control.ManagedFeature
@@ -18,22 +19,24 @@ data class HyperLBenchmarkResult(val backend:String,val samplesMs:List<Double>,v
 }
 /** Human local preprocessing only; shares the saved function/global stop gate. */
 class HyperLWorkbenchController(private val gate:OperationGate) {
+    private val runtimeIdentity by lazy {
+        val loader = NativeCpu::class.java.classLoader as dalvik.system.BaseDexClassLoader
+        val path = checkNotNull(loader.findLibrary("meshlit_hyperl")) { "Packaged native HyperL is unavailable" }
+        val file = java.io.File(path)
+        require(file.isFile && file.length() in 1..16L * 1024 * 1024) { "Native HyperL binary is unavailable" }
+        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        sha.joinToString("") { "%02x".format(it) }
+    }
     private val capacity=Semaphore(1)
-    private data class Prepared(val program:HyperLProgram,val inputs:Map<String,FloatArray>,val plan:HyperLArrayPlan)
-    private fun prepare(program:String,inputs:String,budgetBytes:Long):Prepared {
+    private data class Prepared(val program:HyperLProgram,val inputs:Map<String,FloatArray>)
+    private fun prepare(program:String,inputs:String):Prepared {
         require(program.length<=65536 && inputs.length<=65536){"Workbench text limit: 65,536 characters per editor"}
         val parsed=HyperLCodec.program(program);val values=HyperLCodec.inputs(inputs)
-        return Prepared(parsed,values,HyperLAdmission.plan(parsed,values,budgetBytes))
+        return Prepared(parsed,values)
     }
     fun plan(program:String,inputs:String,budgetBytes:Long):HyperLArrayPlan {
-        val prepared=prepare(program,inputs,budgetBytes)
-        return backendPlan(prepared)
-    }
-    private fun backendPlan(prepared:Prepared):HyperLArrayPlan {
-        val lengths=prepared.inputs.mapValues{it.value.size}.toMutableMap()
-        prepared.program.instructions.forEach{lengths[it.output]=if(it.operation=="sum")1 else lengths.getValue(it.inputs.first())}
-        val estimate=prepared.plan.estimatedBytes+prepared.plan.inputBytes+lengths.getValue(prepared.program.output)*4L
-        return prepared.plan.copy(estimatedBytes=estimate,admitted=prepared.plan.admitted && estimate<=prepared.plan.headroomBytes)
+        val prepared=prepare(program,inputs)
+        return NativeCpu.plan(prepared.program, prepared.inputs, budgetBytes)
     }
     private suspend fun <T> bounded(work:suspend()->T):T {
         check(capacity.tryAcquire()){"HyperL busy; no request queued"}
@@ -41,16 +44,15 @@ class HyperLWorkbenchController(private val gate:OperationGate) {
         finally{capacity.release()}
     }
     suspend fun execute(program:String,inputs:String,budgetBytes:Long):HyperLWorkbenchResult=bounded {
-        val start=System.nanoTime();val prepared=prepare(program,inputs,budgetBytes);val plan=backendPlan(prepared);HyperLAdmission.requireAdmission(plan)
-        val result=NativeCpu.execute(prepared.program,prepared.inputs,budgetBytes)
-        HyperLWorkbenchResult(result,plan,(System.nanoTime()-start)/1_000_000.0,
-            NATIVE_BACKEND)
+        val start=System.nanoTime();val prepared=prepare(program,inputs)
+        val result=NativeCpu.executeWithPlan(prepared.program,prepared.inputs,budgetBytes)
+        HyperLWorkbenchResult(result.values,result.plan,(System.nanoTime()-start)/1_000_000.0,
+            "$NATIVE_BACKEND · SHA-256 $runtimeIdentity")
     }
     /** One warm-up and bounded sequential measurements; no speedup or cluster-throughput inference. */
     suspend fun benchmark(program:String,inputs:String,budgetBytes:Long,repetitions:Int=5):HyperLBenchmarkResult=bounded {
         require(repetitions in 3..10){"Choose 3–10 measured runs"}
-        val prepared=prepare(program,inputs,budgetBytes)
-        HyperLAdmission.requireAdmission(backendPlan(prepared))
+        val prepared=prepare(program,inputs)
         suspend fun run():FloatArray {
             currentCoroutineContext().ensureActive()
             return NativeCpu.execute(prepared.program,prepared.inputs,budgetBytes)

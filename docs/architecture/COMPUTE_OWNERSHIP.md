@@ -32,3 +32,12 @@ The [joint roadmap](https://github.com/sabbirimon/HyperL-private/blob/main/docs/
 | Before an offline product claim | The privacy policy records a development inference SDK's attempted outbound connection. Meshlit's audit preference controls its own collector. The cited DNS failure leaves shipping-build behavior unresolved. [Privacy policy](../PRIVACY_POLICY.md) | Test the exact release APK across cold launch, model load, local generation and shutdown with default settings. Record attempted destinations separately from successful requests and model downloads. Bind the result to the APK digest and runtime configuration. |
 
 For phone hosting, make the candidate worker pass a private local self-test before counting it as available. After a failed update, verify rollback restores the prior executable identity and keeps existing device approval scoped to the intended worker. A healthy process, a qualified compute operation and a recoverable user job each need their own evidence.
+
+## Build tracking
+
+The first implementation moves the JNI memory estimate behind the existing native CPU provider. Track build results, regression checks and outstanding qualification in the [Meshlit build progress file](../../BUILD_PROGRESS.md).
+
+The first milestone uses the Android weighted ReLU recipe. Acceptance requires a digest for the exact loaded binary, one provider admission decision used for execution, the expected three FP32 outputs and one terminal client outcome. The standalone provider can also ship signed portable binaries independently. The client validates and activates a release locally, retains one previous working version and can roll back offline. Keep this lifecycle separate from user task scheduling.
+
+
+The November implementation also stages a digest-verified host worker, carries measurement age to the coordinator and binds local checkpoints to the bytes loaded in a private model session. Pairing a host records its binary digest. Replacing that binary requires reviewing and pairing it again. The build tracker distinguishes loopback evidence, Android emulation and outstanding physical-device tests.

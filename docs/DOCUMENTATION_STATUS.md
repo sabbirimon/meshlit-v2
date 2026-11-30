@@ -1,4 +1,4 @@
-# Public documentation
+# Repository documentation
 
 [User guide](USER_GUIDE.md) · [Build instructions](../BUILD.md) · [Security](../SECURITY.md)
 
@@ -12,9 +12,11 @@
 - [AGENT_BUILD.md](<../AGENT_BUILD.md>)
 - [AUTHORS.md](<../AUTHORS.md>)
 - [BUILD.md](<../BUILD.md>)
+- [BUILD_PROGRESS.md](<../BUILD_PROGRESS.md>)
 - [CONTRIBUTING.md](<../CONTRIBUTING.md>)
 - [FEATURE_MAP.md](<../FEATURE_MAP.md>)
 - [HYPERL.md](<../HYPERL.md>)
+- [PRIVATE-LICENSE.md](<../PRIVATE-LICENSE.md>)
 - [README.md](<../README.md>)
 - [SECURITY.md](<../SECURITY.md>)
 - [THIRD_PARTY_NOTICES.md](<../THIRD_PARTY_NOTICES.md>)
@@ -101,6 +103,7 @@
 - [docs/VALIDATION_BUILD_40.md](<VALIDATION_BUILD_40.md>)
 - [docs/VERIFICATION_2026-11-02.md](<VERIFICATION_2026-11-02.md>)
 - [docs/VOICE_AND_VISION.md](<VOICE_AND_VISION.md>)
+- [docs/architecture/COMPUTE_OWNERSHIP.md](<architecture/COMPUTE_OWNERSHIP.md>)
 - [docs/architecture/PRODUCTION_CHANNELS.md](<architecture/PRODUCTION_CHANNELS.md>)
 - [docs/architecture/README.md](<architecture/README.md>)
 - [docs/architecture/current-state.md](<architecture/current-state.md>)

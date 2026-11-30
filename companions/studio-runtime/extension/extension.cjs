@@ -337,6 +337,8 @@ async function chooseMode() {
   return picked?.id;
 }
 function activate(context) {
+  context.subscriptions.push(vscode.commands.registerCommand('meshlit.hyperlRuntime', () =>
+    require('./hyperl-manager.cjs')(vscode, context)));
   require('./shell.cjs').initialize(context,vscode);
   require('./chat-personality.cjs').register(context,vscode);
   chatVoice=require('./chat-voice.cjs').create(context,vscode);

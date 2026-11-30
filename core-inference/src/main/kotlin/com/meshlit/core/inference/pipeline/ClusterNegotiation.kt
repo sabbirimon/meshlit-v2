@@ -8,7 +8,16 @@ import kotlinx.serialization.Serializable
     val coordinatorModelSha256:String?=null,val thermalStatus:Int=0,val observedAtMs:Long=System.currentTimeMillis(),
     val deviceClass:String="phone",val backend:String="CPU",val cpuThreads:Int=2,
     val workerStartedAtMs:Long?=null,
+    val runtimeSha256:String?=null,val sampleAgeMs:Long?=null,
 )
+/** Convert the worker's measured age to coordinator time, charging the full round trip.
+ * Old peers retain their signed-in-session wall-clock reading and its skew limits. */
+fun NodeOffer.atReceipt(nowMs: Long, elapsedMs: Long): NodeOffer {
+    val age = sampleAgeMs ?: return this
+    require(age >= 0 && elapsedMs >= 0 && nowMs >= 0) { "Invalid worker sample age" }
+    val observed = if (age > nowMs || elapsedMs > nowMs - age) -1L else nowMs - age - elapsedMs
+    return copy(observedAtMs = observed)
+}
 data class NegotiatedCluster(val coordinatorId:String,val workers:List<NodeOffer>,val weights:List<Int>,val memoryBudgetBytes:Long,val estimatedWorkerBytes:List<Long> = emptyList(),val estimatedKvBytes:Long=0,val estimatedCoordinatorBytes:Long=0,val coordinatorLayers:Int=0)
 
 /** Deterministic capability election. Device labels never imply computation.

@@ -317,6 +317,7 @@ def main():
         plist_path.write_bytes(plistlib.dumps(plist))
         extension=app_resources/'extensions/meshlit-workbench'
         shutil.copytree(here/'extension',extension,ignore=shutil.ignore_patterns('*.test.cjs'))
+        shutil.copy2(repo/'shared-workspace/src/jvmMain/resources/hyperl-client/runtime.html',extension/'hyperl-runtime.html')
         shutil.copy2(repo/'docs/USER_MANUAL.md',extension/'USER_MANUAL.md')
         shutil.copy2(repo/'docs/OPEN_RESOURCE_NETWORK.md',extension/'OPEN_RESOURCE_NETWORK.md')
         build_app_access(extension,args.sign_identity)

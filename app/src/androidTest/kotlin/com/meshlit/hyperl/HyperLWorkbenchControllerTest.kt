@@ -33,6 +33,11 @@ class HyperLWorkbenchControllerTest {
         val program=HyperLCodec.json.encodeToString(r.program);val inputs=HyperLCodec.json.encodeToString(r.example)
         val result=c.execute(program,inputs,16L*1024*1024)
         assertArrayEquals(floatArrayOf(0f,6f,12f),result.values,0f);assertTrue(result.plan.admitted);assertTrue(result.backend.startsWith("NATIVE_C99"))
+        val expectedBinary = java.io.File(androidx.test.platform.app.InstrumentationRegistry
+            .getInstrumentation().targetContext.applicationInfo.nativeLibraryDir, "libmeshlit_hyperl.so")
+        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(expectedBinary.readBytes()).joinToString("") { "%02x".format(it) }
+        assertTrue(result.backend.endsWith(sha))
+        assertEquals(c.plan(program,inputs,16L*1024*1024).estimatedBytes,result.plan.estimatedBytes)
         assertTrue(c.emit(program,HyperLTarget.METAL).contains("kernel"))
         try{c.execute(program,inputs,1);fail("Budget must reject")}catch(_:IllegalArgumentException){}
         val sum=HyperLCodec.json.encodeToString(HyperLLibrary.recipe("sum").program)

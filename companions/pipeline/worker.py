@@ -16,6 +16,7 @@ import ssl
 import struct
 import subprocess
 import threading
+import tempfile
 import time
 import uuid
 
@@ -55,6 +56,23 @@ def free_memory():
     except (OSError,ValueError):
         return 0
 
+def stage_worker(source, manifest_file, directory):
+    """Launch a private snapshot of the exact bytes verified against the owner's build receipt."""
+    manifest = json.loads(manifest_file.read_text())
+    if (manifest.get('format') != 'meshlit-host-worker/1' or manifest.get('runtimeRevision') != REVISION
+            or manifest.get('abi') != platform.machine()):
+        raise ValueError('Incompatible host worker manifest')
+    target = Path(directory)/source.name
+    shutil.copyfile(source, target)
+    digest = hashlib.sha256()
+    with target.open('rb') as inp:
+        for chunk in iter(lambda:inp.read(1024*1024), b''):
+            digest.update(chunk)
+    if not secrets.compare_digest(digest.hexdigest(),manifest['sha256']):
+        raise ValueError('Selected worker differs from the reviewed build manifest')
+    target.chmod(0o500)
+    return target, manifest
+
 class Worker:
     def __init__(self,options):
         self.options=options
@@ -66,13 +84,16 @@ class Worker:
         self.native=None
         self.listener=None
     def offer(self):
+        sampled=time.monotonic_ns()
         available=free_memory()
         if self.options.memory_budget_mb is not None:
             limit=self.options.memory_budget_mb*1024*1024
             available=min(available,limit) if available else limit
         return {'nodeId':self.identity,'abi':platform.machine(),'freeMemoryBytes':available,
             'freeDiskBytes':shutil.disk_usage(self.options.workdir).free,
-            'runtimeRevision':REVISION,'workerAllowed':True,'coordinatorAllowed':False,
+            'runtimeRevision':self.options.identity_manifest['runtimeRevision'],
+            'runtimeSha256':self.options.identity_manifest['sha256'],
+            'sampleAgeMs':(time.monotonic_ns()-sampled)//1000000,'workerAllowed':True,'coordinatorAllowed':False,
             'thermalStatus':0,'observedAtMs':int(time.time()*1000),'deviceClass':self.options.device_class,
             'backend':self.options.native_device,'cpuThreads':self.options.threads}
     def handle(self,raw):
@@ -124,6 +145,14 @@ class Worker:
         self.native=subprocess.Popen([str(self.options.native),'-H','127.0.0.1','-p',str(self.native_port),
             '--device',self.options.native_device,'-t',str(self.options.threads)],cwd=self.options.workdir)
         try:
+            deadline=time.monotonic()+30
+            while self.native.poll() is None:
+                try:
+                    with socket.create_connection(('127.0.0.1',self.native_port),timeout=1): break
+                except OSError:
+                    if time.monotonic()>=deadline: raise TimeoutError('Native worker readiness deadline')
+                    time.sleep(.1)
+            else: raise RuntimeError('Native worker exited before readiness')
             self.listener=socket.socket()
             self.listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
             self.listener.bind((self.options.bind,self.options.port));self.listener.listen(4);self.listener.settimeout(1)
@@ -149,6 +178,7 @@ class Worker:
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native',type=Path,required=True)
+    parser.add_argument('--manifest',type=Path,help='Reviewed build receipt, default NATIVE.json next to the worker')
     parser.add_argument('--certificate',type=Path,required=True)
     parser.add_argument('--key',type=Path,required=True)
     parser.add_argument('--token-file',type=Path,required=True)
@@ -170,6 +200,9 @@ def main():
     if not free_memory() and options.memory_budget_mb is None:parser.error('Memory probe unavailable: supply an operator-verified --memory-budget-mb')
     if not 1<=len(options.native_device)<=64 or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_:-.' for c in options.native_device):parser.error('Invalid device name')
     uuid.UUID(options.node_id)
-    try:Worker(options).run()
-    except KeyboardInterrupt:pass
+    manifest_path = options.manifest or options.native.with_name(options.native.name+'.json')
+    with tempfile.TemporaryDirectory(prefix='meshlit-worker-') as staging:
+        options.native,options.identity_manifest=stage_worker(options.native,manifest_path,staging)
+        try:Worker(options).run()
+        except KeyboardInterrupt:pass
 if __name__=='__main__':main()

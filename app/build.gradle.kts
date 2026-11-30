@@ -12,7 +12,10 @@ plugins {
 val meshlitSigningFile = providers.gradleProperty("meshlit.signingProperties").orNull?.let { rootProject.file(it) }
     ?: File(System.getProperty("user.home"), ".gradle/meshlit-release.properties")
 
+val bundleHyperL = providers.gradleProperty("meshlit.bundleHyperL").map { it.toBooleanStrict() }.orElse(true)
+
 android {
+    if (!bundleHyperL.get()) packaging.jniLibs.excludes += "**/libmeshlit_hyperl.so"
     signingConfigs {
         getByName("debug") {
             providers.gradleProperty("meshlit.debugKeystore").orNull?.let { storeFile = rootProject.file(it) }
@@ -33,6 +36,7 @@ android {
 
     defaultConfig {
         applicationId = "com.meshlit"
+        buildConfigField("boolean", "BUNDLED_HYPERL", bundleHyperL.get().toString())
         buildConfigField("boolean", "PLAY_REVIEW", "false")
         buildConfigField("boolean", "CORE_CANDIDATE", "false")
         // Floor = API 24 (Android 7.0). The RunAnywhere SDK 0.20.12

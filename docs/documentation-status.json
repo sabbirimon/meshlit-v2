@@ -42,6 +42,10 @@
       "sha256": "bf0454cab5dd53e9c6791461e78d735f4a1f30b81b874890ab1a1f0a69652f6c"
     },
     {
+      "path": "BUILD_PROGRESS.md",
+      "sha256": "2d584898b22e54c0e150edb7a8e9779b083e3bfcdeda7c9462b9fa44b2d30e44"
+    },
+    {
       "path": "CONTRIBUTING.md",
       "sha256": "37d3912b1bfcd6c0a00317cba1cac785de99461a1240acd7ca5c8cf02a6627b6"
     },
@@ -54,8 +58,12 @@
       "sha256": "76d3c5d91c829607462114ef17fcdab66e134e9bcc98bf733a9a93a8531432f3"
     },
     {
+      "path": "PRIVATE-LICENSE.md",
+      "sha256": "a58330c729e4ad1c7ba994d74936a60cbfa450c7d9236f4e041e00d7dbc4d36c"
+    },
+    {
       "path": "README.md",
-      "sha256": "a10ad41c3fe31b6909a9513121713fb9888c7bf8213c649e1e41a4265bab33d1"
+      "sha256": "706ceaeafe35017dd2e9f6c415ce7f0018480b818812cd2887b1b30487c9c3d0"
     },
     {
       "path": "SECURITY.md",
@@ -131,7 +139,7 @@
     },
     {
       "path": "companions/pipeline/README.md",
-      "sha256": "0763f414c59dd971a89796cb7c10ba4725b1fb93e957619b879c5bb5f3d5b06d"
+      "sha256": "35f545d0c655d0eca742b26e54fb83f6b829bc0dd4c8d9d21fab2fb666515f4e"
     },
     {
       "path": "companions/search/README.md",
@@ -171,7 +179,7 @@
     },
     {
       "path": "core-hyperl/MODIFICATIONS.md",
-      "sha256": "b8aa035d3b0a2ad321a2dc3c67c23e8cce4b575eb5915ab42bf7d068a477d304"
+      "sha256": "6783104b2eb2bfe72be13d65925aa2e99100ea32be622028b1b3f3ff96023c10"
     },
     {
       "path": "core-hyperl/src/main/assets/hyperl/LICENSE_HISTORY.md",
@@ -375,7 +383,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "ff6d77d99b62af063f75179e94d7f4e3cd7692d6b5b738685630e897ae2c2f32"
+      "sha256": "81b20782aa877b25977bdcad9d6f872a657ac585a8c8cd9cb5b7039689b43e9c"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -396,6 +404,10 @@
     {
       "path": "docs/VOICE_AND_VISION.md",
       "sha256": "078fc324acef76a87d33884944c7910a7b86d143b0fcc396568ca2db7e75ebbd"
+    },
+    {
+      "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
+      "sha256": "32083d07c9eef6495150c5637af487da84a577e80ab7ce83e318df1a00fb7381"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",

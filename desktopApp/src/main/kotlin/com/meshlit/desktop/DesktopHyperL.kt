@@ -31,6 +31,24 @@ private fun verifyHyperLNative() {
     TextButton({ showTerms = !showTerms }) { Text("Read HyperL licence") }
     if (showTerms) Text(HyperLLibrary::class.java.getResourceAsStream("/hyperl/LICENSE")?.bufferedReader()?.use { it.readText() } ?: "Licence resource unavailable")
     Row { Checkbox(accepted, { accepted = it; if (!it) { job?.cancel(); result = "" } }); Text("Enable after reviewing HyperL's separate terms") }
+    TextButton({
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val folder = Files.createDirectories(Path.of(System.getProperty("user.home"), ".meshlit", "hyperl"))
+                    val manager = folder.resolve("runtime.html")
+                    val staging = Files.createTempFile(folder, "runtime-", ".html")
+                    try {
+                        checkNotNull(HyperLLibrary::class.java.getResourceAsStream("/hyperl-client/runtime.html")).use {
+                            Files.copy(it, staging, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        }
+                        Files.move(staging, manager, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    } finally { Files.deleteIfExists(staging) }
+                    java.awt.Desktop.getDesktop().browse(manager.toUri())
+                }
+            } catch (e: Exception) { failure = e.message ?: "Could not open the runtime manager" }
+        }
+    }, enabled = accepted && !running) { Text("Manage downloadable HyperL runtime") }
     Row { Checkbox(custom, { custom = it; result = "" }, enabled = !running); Text("Custom HyperL graph JSON") }
     HyperLLibrary.ids.chunked(3).forEach { group -> Row { group.forEach { id -> TextButton({
         job?.cancel(); running = false; recipeId = id; custom = false; result = ""

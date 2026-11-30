@@ -1,0 +1,52 @@
+{
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "model_bytes": 491400032,
+  "identical_output": true,
+  "two_remote_buffers": true,
+  "physical_phone_proof": false,
+  "oversized_model_proof": false,
+  "tls_transport_proof": false,
+  "runtime": "existing pinned native CPU host binaries",
+  "binary_sha256": {
+    "llama-server": "3d14df897d14f2ba62683d69a0a494fe248de6d9d1ba0320973faeaac5d60a2c",
+    "ggml-rpc-server": "dbb6998381f2626a2344c0b476495a7dfe189e038724693f14e93ca2d1c011c8"
+  },
+  "baseline": {
+    "prompt_tokens": 4,
+    "output_tokens": 32,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 118.047,
+      "prompt_per_token_ms": 29.51175,
+      "prompt_per_second": 33.88480859318746,
+      "predicted_n": 32,
+      "predicted_ms": 1823.728,
+      "predicted_per_token_ms": 58.82993548387097,
+      "predicted_per_second": 16.99814884675785
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": null,
+    "inter_token_ms": null
+  },
+  "two_workers": {
+    "prompt_tokens": 4,
+    "output_tokens": 32,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 92.475,
+      "prompt_per_token_ms": 23.11875,
+      "prompt_per_second": 43.254933765882676,
+      "predicted_n": 32,
+      "predicted_ms": 1301.297,
+      "predicted_per_token_ms": 41.977322580645165,
+      "predicted_per_second": 23.822386434457314
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": null,
+    "inter_token_ms": null
+  },
+  "reference_kernels": true,
+  "measurement_scope": "Non-streaming CPU generation on one host; memory and streaming latency unmeasured"
+}
