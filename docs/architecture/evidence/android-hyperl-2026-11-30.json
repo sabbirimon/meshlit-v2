@@ -1,0 +1,36 @@
+{
+  "device": "Android 14 API 34 x86_64 emulator",
+  "webView": "113.0.5672.136",
+  "bundledApkSha256": "7418eeb11ac3ab6cf2e69f878a46d43f2bb577b3625714128b422f1c90b5f20c",
+  "weightedRelu": {
+    "provider": "hyperl-cpu/1",
+    "runtimeSha256": "256e3889ebb6b028b5a944c0a32e02fc2edb6b36a7cb60cccdbc5f7eae8181f6",
+    "admittedBytes": 65880,
+    "values": [
+      0.0,
+      6.0,
+      12.0
+    ],
+    "outcome": "completed"
+  },
+  "localSignedCandidate": {
+    "portableAbi": 1,
+    "publicVersionPublished": false,
+    "version": "0.1.0",
+    "sha256": "883ad84000e815bc4c1d69b65837a60cecf41f5909a05317a9c32b4ad5f57228",
+    "receivedFrom": "test interception of fixed channel, production public key",
+    "values": [
+      0,
+      6,
+      12
+    ]
+  },
+  "downloadOnlyArm64Apks": {
+    "app-meshlitV1-arm64-v8a-debug.apk": "2214cfe4301fd4427712f2cf1162dee5ad079e95e230798a8a316d2d1a6e753e",
+    "app-meshlitV2-arm64-v8a-debug.apk": "2c5180079bc9686c38b1b93dc639cfd900024bcbce2f1e65bc26470ee4d889e1"
+  },
+  "emulatorTests": 6,
+  "downloadOnlyEmulatorTests": 1,
+  "browserRollback": "Chromium, two ephemeral-key fixtures, offline rollback and rerun, downgrade rejection and manual re-update",
+  "physicalPhoneTest": false
+}

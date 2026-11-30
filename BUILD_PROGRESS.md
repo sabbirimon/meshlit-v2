@@ -15,7 +15,9 @@
 
 ## Build receipts
 
-Both Android debug flavors assembled with their JNI provider omitted. APK inspection verified the manager is present and neither the portable binary nor the HyperL JNI library is packaged in that configuration. Both debug lint tasks passed for this build. The host JNI suite passed all 19 tests. The desktop Compose module compiled, and the primary Studio VSIX was assembled with the manager.
+On an Android 14 x86_64 emulator, five native workbench tests and the portable manager test passed together. Weighted ReLU reported 65,880 admitted bytes, one completed result and [0, 6, 12]. Its runtime SHA-256 matched the library inside the tested APK. A separate download-only APK installed the production-key-signed local candidate through the actual WebView panel, verified its notices and returned the same values. The public channel remains empty. [Android receipt and APK digests](docs/architecture/evidence/android-hyperl-2026-11-30.json)
+
+Both Android debug flavors assembled with their JNI provider omitted. APK inspection verified the manager is present and neither the portable binary nor the HyperL JNI library is packaged in that configuration. Both debug lint tasks passed for this build. The host JNI suite passed all 19 tests. Ten cluster negotiation tests and a model replacement test passed. The desktop Compose module compiled, and the primary Studio VSIX was assembled with the manager.
 
 On this Intel host, native single-process generation and two local RPC workers produced the same 32-token output on a 491,400,032-byte model. Both worker buffers were populated. Readiness now waits for each actual loopback worker port before the placement trial. This receipt covers one host under concurrent build load. Cross-device latency, first-token latency and sustained throughput still require separate runs. [Numeric receipt](docs/architecture/evidence/cpu-layer-placement-2026-11-30.json)
 

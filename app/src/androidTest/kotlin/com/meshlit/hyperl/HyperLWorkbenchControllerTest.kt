@@ -37,6 +37,7 @@ class HyperLWorkbenchControllerTest {
             .getInstrumentation().targetContext.applicationInfo.nativeLibraryDir, "libmeshlit_hyperl.so")
         val sha = java.security.MessageDigest.getInstance("SHA-256").digest(expectedBinary.readBytes()).joinToString("") { "%02x".format(it) }
         assertTrue(result.backend.endsWith(sha))
+        println("HYPERL_RECIPE_RECEIPT runtimeSha256=$sha estimatedBytes=${result.plan.estimatedBytes} values=${result.values.joinToString(",")} outcome=completed")
         assertEquals(c.plan(program,inputs,16L*1024*1024).estimatedBytes,result.plan.estimatedBytes)
         assertTrue(c.emit(program,HyperLTarget.METAL).contains("kernel"))
         try{c.execute(program,inputs,1);fail("Budget must reject")}catch(_:IllegalArgumentException){}
