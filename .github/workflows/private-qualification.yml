@@ -1,0 +1,26 @@
+name: Private qualification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify documentation and portable client
+        run: |
+          python3 scripts/validate-feature-map.py
+          python3 scripts/update-doc-tracking.py --check
+          node --test companions/native-studio/extension/model-adapters.test.cjs
+          python3 -m py_compile companions/pipeline/hyperl_job.py
+      - name: Native CPU recipe contract
+        run: |
+          cc -std=c99 -ffp-contract=off -Wall -Wextra -Werror -Icore-hyperl/src/main/cpp/include core-hyperl/src/main/cpp/cpu.c core-hyperl/src/main/cpp/cpu_test.c -o "$RUNNER_TEMP/cpu-test" -lm
+          "$RUNNER_TEMP/cpu-test"
