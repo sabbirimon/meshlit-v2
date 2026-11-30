@@ -53,11 +53,19 @@ The Intel Mac coordinated both ARM64 phone workers over USB. The table shows mea
 
 Both phone orders selected token 13 at position eight. The Mac selected token 879. The receipts retain the top three token scores, model and executable digests, assigned layers, streaming timing and each phone’s battery and memory readings. The test qualifies placement and worker-loss detection. Exact-output parity failed. USB charge counters cover net battery flow. The trials did not measure wall power or establish an oversized-model capacity limit.
 
+On a single local CPU process, both ARM64 phones selected token 13 at position eight and the Intel Mac selected 879. Each phone reproduced the same top-three log probabilities as the two-phone cluster. With the same seven completion tokens supplied as input, the phones again selected 13 and the Mac selected 879. The difference already exists in the native local CPU paths. Identifying the first differing kernel requires a numerical reference trace. [Local CPU replay](docs/architecture/evidence/token-eight-local-cpu-2026-11-30.json)
+
 ## Release and use
 
 In Android, open Settings → HyperL, review the terms and open **Manage downloadable HyperL runtime**. In Studio, use **Meshlit: Manage HyperL runtime**. In desktop Compose, use the HyperL panel. Select **Install or update** to contact the public binary channel. **Roll back** becomes available after the second successful installation. Keep the same browser profile for desktop updates. Clearing client storage removes the installed runtimes and rollback history.
 
 The first downloadable provider supports FP32 add, multiply, ReLU and ordered sum. The manager displays the installed version and its notices. Choose **Run installed HyperL** in the Android CPU workspace to execute the edited recipe with the installed provider and read the verified version and digest. The portable worker requires a 16 MiB linear-memory budget. The bundled native option and model inference have their own providers. A single HyperL release can serve multiple Meshlit releases that implement this ABI.
+
+## Compute screens
+
+Open **Settings → Sharding and workers**. **Coordinate** lists the active group and its approved workers, explains the minimum worker count for the chosen placement, and loads a selected model. **Host a worker** starts the local listener and shows its private pairing controls. The header reports the current role. While a cluster is running, Stop remains available on either tab. [AQUOS R7 coordinator screen](docs/architecture/evidence/compute-ui/r7-coordinate.png)
+
+The HyperL runtime manager shows the installed version and the version available for offline restore. Install and restore results appear alongside the release controls. Program output appears below the editor. The native Android workbench also places its result directly after the CPU controls. [Compact runtime manager](docs/architecture/evidence/compute-ui/runtime-compact.png) · [Dark runtime manager](docs/architecture/evidence/compute-ui/runtime-dark.png)
 
 ## Next qualification
 

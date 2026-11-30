@@ -10,11 +10,12 @@ import androidx.compose.ui.unit.dp
 
 /** Direct entry to the same real worker controls used by Network and pairing. */
 @Composable internal fun ShardingSettingsScreen(onBack: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("sharding-settings-list"), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TextButton(onClick = onBack) { Text("Back to settings") } }
-        item { Text("Sharding and workers", style = MaterialTheme.typography.headlineSmall) }
-        item { Text("Select a group, approve live workers, then negotiate a compatible layer placement. The coordinator still needs the complete model file. At least two approved workers are required for cluster load.") }
-        item { com.meshlit.pipeline.PipelinePanel() }
+    Surface(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("sharding-settings-list"),
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { TextButton(onClick = onBack) { Text("Back to settings") } }
+            item { Text("Sharding and workers", style = MaterialTheme.typography.headlineSmall) }
+            item { com.meshlit.pipeline.PipelinePanel() }
+        }
     }
 }

@@ -4,6 +4,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -36,95 +40,163 @@ import kotlinx.coroutines.*
     var internetWorker by remember{mutableStateOf(host.workerInternetAllowed())}
     var confirmInternet by remember{mutableStateOf(false)}
     var selected by remember{mutableStateOf("")}
-    LaunchedEffect(host){withContext(Dispatchers.IO){group=host.activeGroup();groups=host.groups();peers=host.groupPeers()};assessments=host.assessGroup()}
+    var groupLoaded by remember(host) { mutableStateOf(false) }
+    var libraryLoaded by remember(library) { mutableStateOf(false) }
+    var libraryError by remember(library) { mutableStateOf<String?>(null) }
+    LaunchedEffect(library) {
+        try {
+            library.ready.await()
+            libraryLoaded = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            libraryError = failure.message ?: "Could not read the model library."
+        }
+    }
+    LaunchedEffect(host) {
+        val (active, available, approved) = withContext(Dispatchers.IO) {
+            Triple(host.activeGroup(), host.groups(), host.groupPeers())
+        }
+        group = active
+        groups = available
+        peers = approved
+        groupLoaded = true
+        assessments = host.assessGroup()
+    }
     val placementLocked=status.coordinator || status.starting || status.repairing
     fun action(block:suspend()->Unit){scope.launch{try{error=null;block()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message}}}
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(T.large),verticalArrangement=Arrangement.spacedBy(T.small)) {
-        Text("Layer pipeline",style=MaterialTheme.typography.titleMedium)
-        Text("Experimental native layer execution on approved workers. Off by default. Use trusted devices on your private network.")
-        Text("Worker connections need an allowed TCP 50551 rule in Settings → Network rules. After the TLS identity upgrade, verify the new fingerprint and pair existing workers again.",style=MaterialTheme.typography.bodySmall)
-        Text("Offline: connect devices to the same LAN, hotspot or configured virtual network and use its reachable address. Internet: use a VPN or reachable TCP endpoint. This layer transport does not use the membership relay. Every connection checks the full pinned TLS certificate and token.",style=MaterialTheme.typography.bodySmall)
-        Text("The coordinator keeps the complete GGUF on disk and uploads tensors to workers. This is layer offload; large-model and physical-phone verification are still required.",style=MaterialTheme.typography.bodySmall)
-        if(!host.available()) Text("Native pipeline runtime is not packaged for this device ABI.")
-        Text("Worker: ${if(status.worker) "Listening with TLS on ${host.publicPort}" else "Off"} · Coordinator: ${if(status.coordinator) "Active" else "Off"}")
-        Row {
-            Text("Allow authenticated VPN / Internet coordinators",Modifier.weight(1f))
-            Switch(internetWorker,{enabled->if(enabled) confirmInternet=true else action{host.setWorkerInternetAllowed(false);internetWorker=false}},enabled=!status.worker && !status.starting)
+        Text("Model layer sharing", style = MaterialTheme.typography.titleLarge)
+        val clusterState = when {
+            status.repairing -> "Recovering cluster"
+            status.starting -> "Starting"
+            status.coordinator -> "Coordinating a cluster"
+            status.local -> "Running a local model"
+            else -> "Idle"
         }
-        Text("Off keeps the private-LAN address policy. On authenticates the pairing token before applying paired trust; an allowed TCP 50551 rule is still required. Stop the worker before changing access. This does not grant other app or agent permissions.",style=MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement=Arrangement.spacedBy(T.small)) {
-            OutlinedButton(enabled=host.available() && !status.starting,onClick={action{if(status.worker) host.stopWorker() else host.startWorker()}}) {
-                Text(if(status.worker) "Stop worker" else "Start worker") }
-            TextButton(enabled=status.worker,onClick={action{localPairing=withContext(Dispatchers.IO){
-                LayerPairingQr.encode(PipelinePeer(pairingAddress.trim(),host.publicPort,host.fingerprint(),host.pairingToken()))
-            }}}){Text("Show pairing QR")}
+        Text("${android.os.Build.MODEL} · $clusterState", style = MaterialTheme.typography.titleMedium)
+        Text(if (status.worker) "Worker listening on port ${host.publicPort}" else "Worker offline",
+            style = MaterialTheme.typography.bodyMedium)
+        if (!host.available()) Text("Native layer sharing is unavailable for this device ABI.",
+            color = MaterialTheme.colorScheme.error)
+        if (status.starting || status.repairing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (status.coordinator || status.repairing) {
+            Button(onClick = { action { host.stopPipeline() } }) {
+                Text(if (status.repairing) "Cancel recovery" else "Stop cluster")
+            }
         }
-        OutlinedTextField(pairingAddress,{pairingAddress=it.take(253)},label={Text("Reachable host: LAN IP, VPN IP or DNS name")},singleLine=true,modifier=Modifier.fillMaxWidth())
-        Text("For Internet pairing, configure a private VPN or reachable TCP 50551 endpoint first. Offline networks need no server. The QR includes a private token; share it only with the coordinator.",style=MaterialTheme.typography.bodySmall)
-        TextButton(enabled=!status.worker && !status.coordinator,onClick={action{withContext(Dispatchers.IO){host.rotatePairingToken()}}}){Text("Rotate pairing token")}
-        Row {Text("Allow agents to control the paired cluster",Modifier.weight(1f));Switch(delegated,{delegated=it;host.setAgentControlAllowed(it)})}
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Cluster group: $group",style=MaterialTheme.typography.titleSmall)
-            TextButton(enabled=!placementLocked,onClick={creatingGroup=true}){Text("New group")}}
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(T.small)) {
-            groups.forEach{name->FilterChip(selected=group==name,onClick={action{val updated=withContext(Dispatchers.IO){host.setActiveGroup(name)};group=name;peers=updated;assessments=host.assessGroup()}},
-                enabled=!placementLocked,label={Text(name)})}
+        (error ?: status.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        status.repairNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        var workerTab by rememberSaveable { mutableStateOf(false) }
+        TabRow(selectedTabIndex = if (workerTab) 1 else 0) {
+            Tab(selected = !workerTab, onClick = { workerTab = false }, text = { Text("Coordinate") })
+            Tab(selected = workerTab, onClick = { workerTab = true }, text = { Text("Host a worker") })
         }
-        Row {Text("Use this coordinator's CPU for model layers",Modifier.weight(1f))
-            Switch(coordinatorCpuLayers,{enabled->action{host.setCoordinatorCpuLayersAllowed(enabled);coordinatorCpuLayers=enabled}},enabled=!placementLocked)}
-        Text(if(coordinatorCpuLayers)"One approved remote worker is sufficient when both devices admit their assigned layers, KV and graph headroom. This CPU option does not pool GPU memory or restore a failed session."
-            else "Remote-only layer placement needs at least two approved workers. The coordinator still needs memory for embeddings and scheduling.",style=MaterialTheme.typography.bodySmall)
-        if(status.plannedCoordinatorLayers>0)Text("Last admitted plan: ${status.plannedCoordinatorLayers} coordinator CPU layers; remote layer counts ${status.plannedWorkerLayers.joinToString()}. Actual buffers remain native-runtime evidence.",style=MaterialTheme.typography.bodySmall)
-        Text("${peers.size} approved workers in this group")
-        TextButton(enabled=peers.isNotEmpty() && !status.starting && !status.repairing,onClick={action{assessments=host.assessGroup()}}){Text("Assess workers")}
-        Text("Risk is a 0–100 admission heuristic from live memory, thermal state and control latency. It is not a benchmark, bandwidth test or security certification.",style=MaterialTheme.typography.bodySmall)
-        if(status.memoryBudgetBytes>0) Text("Negotiated memory estimate: ${com.meshlit.ui.modern.formatBytes(status.memoryBudgetBytes)}")
-        if(status.estimatedKvBytes>0) Text("Estimated KV: ${com.meshlit.ui.modern.formatBytes(status.estimatedKvBytes)} · allocation remains subject to native placement")
-        peers.forEach { peer -> Column {
-            Row {Text("${peer.host}:${peer.port}",Modifier.weight(1f))
-            TextButton(onClick={action{peers=withContext(Dispatchers.IO){host.removePeer(peer)};assessments=host.assessGroup()}}){Text(if(placementLocked) "Revoke and stop cluster" else "Remove")}
+        if (workerTab) {
+            Text("Share this device’s CPU with a coordinator you approve.", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement=Arrangement.spacedBy(T.small)) {
+                OutlinedButton(enabled=host.available() && !status.starting,onClick={action{if(status.worker) host.stopWorker() else host.startWorker()}}) {
+                    Text(if(status.worker) "Stop worker" else "Start worker") }
+                TextButton(enabled=status.worker,onClick={action{localPairing=withContext(Dispatchers.IO){
+                    LayerPairingQr.encode(PipelinePeer(pairingAddress.trim(),host.publicPort,host.fingerprint(),host.pairingToken()))
+                }}}){Text("Show pairing QR")}
             }
-            assessments.firstOrNull{it.peer.host==peer.host && it.peer.port==peer.port}?.let{assessment->
-                val offer=assessment.offer
-                Text("${offer?.deviceClass ?: "Unknown device"} · ${offer?.abi ?: "Unknown ABI"} · ${offer?.backend ?: "Unknown backend"} · risk ${assessment.riskScore}/100",
-                    style=MaterialTheme.typography.bodySmall)
-                if(offer!=null) Text("Available memory ${com.meshlit.ui.modern.formatBytes(offer.freeMemoryBytes)} · storage ${com.meshlit.ui.modern.formatBytes(offer.freeDiskBytes)} · worker threads ${offer.cpuThreads} · thermal ${offer.thermalStatus} · control RTT ${assessment.latencyMs} ms",
-                    style=MaterialTheme.typography.bodySmall)
-                Text(assessment.reason,style=MaterialTheme.typography.bodySmall)
-            }
-        } }
-        OutlinedButton(enabled=!placementLocked,onClick={action{
-            when(val scan=com.meshlit.devices.QrScanner.scan(context)){
-                is com.meshlit.devices.QrScanner.ScanResult.Success -> scanned=LayerPairingQr.decode(scan.rawValue)
-                com.meshlit.devices.QrScanner.ScanResult.Cancelled ->Unit
-                else ->error="QR scanner unavailable; use manual pairing"
-            }
-        }}){Text("Scan worker QR")}
-        OutlinedButton(enabled=!placementLocked,onClick={add=true}){Text("Add approved worker")}
-        if(status.local) Text("Native local inference is active; no remote workers are being used.")
-        if(status.starting || status.repairing) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if(status.repairing) {
-            Text("Checking approved workers and attempting one reload…")
-            Button(onClick={action{host.stopPipeline()}}){Text("Cancel recovery")}
-        }
-        else if(status.coordinator) Button(onClick={action{host.stopPipeline()}}){Text("Stop pipeline")}
-        else {
-            models.filter{it.installed}.forEach { model ->
-                Row {RadioButton(selected==model.path,{selected=model.path});Text(model.name,Modifier.padding(top=T.medium))}
-            }
+            OutlinedTextField(pairingAddress,{pairingAddress=it.take(253)},label={Text("Worker address")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Text("Allow TCP 50551 in Settings → Network rules. Share the private pairing QR only with your coordinator.",style=MaterialTheme.typography.bodySmall)
             Row {
-                Text("Reload once if a worker drops",Modifier.weight(1f))
-                Switch(recoverOnWorkerLoss,{recoverOnWorkerLoss=it},enabled=!placementLocked)
+                Text("Allow authenticated VPN / Internet coordinators",Modifier.weight(1f))
+                Switch(internetWorker,{enabled->if(enabled) confirmInternet=true else action{host.setWorkerInternetAllowed(false);internetWorker=false}},enabled=!status.worker && !status.starting)
             }
-            Text("If the coordinator process stops and an assigned worker cannot be reached, try the same model on the remaining approved devices. Send any interrupted message again yourself.",style=MaterialTheme.typography.bodySmall)
-            Button(enabled=host.available() && peers.size>=(if(coordinatorCpuLayers)1 else 2) && selected.isNotBlank() && !placementLocked,
-                onClick={action{
-                    val options=models.first{it.path==selected}.runtimeOptions
-                    host.startPipeline(selected,options.contextSize,options.keyCacheType,recoverOnWorkerLoss)
-                }}){Text("Negotiate and load cluster")}
+            Text("Leave this off for private LAN pairing. Stop the worker before changing access.",style=MaterialTheme.typography.bodySmall)
+            TextButton(enabled=!status.worker && !status.coordinator,onClick={action{withContext(Dispatchers.IO){host.rotatePairingToken()}}}){Text("Rotate pairing token")}
+        } else {
+            Text("Split a model across approved CPUs. This experimental mode can increase capacity, change generated tokens and add latency.")
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Cluster group: $group",style=MaterialTheme.typography.titleSmall)
+                TextButton(enabled=!placementLocked,onClick={creatingGroup=true}){Text("New group")}}
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(T.small)) {
+                groups.forEach{name->FilterChip(selected=group==name,onClick={action{val updated=withContext(Dispatchers.IO){host.setActiveGroup(name)};group=name;peers=updated;assessments=host.assessGroup()}},
+                    enabled=!placementLocked,label={Text(name)})}
+            }
+            Row {Text("Use this coordinator's CPU for model layers",Modifier.weight(1f))
+                Switch(coordinatorCpuLayers,{enabled->action{host.setCoordinatorCpuLayersAllowed(enabled);coordinatorCpuLayers=enabled}},enabled=!placementLocked)}
+            val minimumPeers = if (coordinatorCpuLayers) 1 else 2
+            Text(if (coordinatorCpuLayers) "This phone also needs memory for its assigned layers."
+                else "This phone keeps the model file and schedules work. Remote workers hold the assigned layers.",
+                style = MaterialTheme.typography.bodySmall)
+            if (status.coordinator && status.plannedWorkerLayers.isNotEmpty()) {
+                Text("Admitted layers", style = MaterialTheme.typography.titleSmall)
+                Text("Coordinator ${status.plannedCoordinatorLayers} · Workers ${status.plannedWorkerLayers.joinToString(" / ")}")
+            }
+            Text(if (groupLoaded) "Approved workers · ${peers.size}" else "Loading approved workers…",
+                style = MaterialTheme.typography.titleMedium)
+            TextButton(enabled=peers.isNotEmpty() && !status.starting && !status.repairing,onClick={action{assessments=host.assessGroup()}}){Text("Assess workers")}
+            if (assessments.isNotEmpty()) Text("Risk estimates use available memory, temperature and control latency.", style = MaterialTheme.typography.bodySmall)
+            if(status.coordinator && status.memoryBudgetBytes>0) Text("Negotiated memory estimate: ${com.meshlit.ui.modern.formatBytes(status.memoryBudgetBytes)}")
+            if(status.coordinator && status.estimatedKvBytes>0) Text("Estimated KV: ${com.meshlit.ui.modern.formatBytes(status.estimatedKvBytes)} · allocation remains subject to native placement")
+            peers.forEach { peer -> Column {
+                Row {Text("${peer.host}:${peer.port}",Modifier.weight(1f))
+                TextButton(onClick={action{peers=withContext(Dispatchers.IO){host.removePeer(peer)};assessments=host.assessGroup()}}){Text(if(placementLocked) "Revoke and stop cluster" else "Remove")}
+                }
+                assessments.firstOrNull{it.peer.host==peer.host && it.peer.port==peer.port}?.let{assessment->
+                    val offer=assessment.offer
+                    Text("${offer?.deviceClass ?: "Unknown device"} · ${offer?.abi ?: "Unknown ABI"} · ${offer?.backend ?: "Unknown backend"} · risk ${assessment.riskScore}/100",
+                        style=MaterialTheme.typography.bodySmall)
+                    if(offer!=null) Text("Available memory ${com.meshlit.ui.modern.formatBytes(offer.freeMemoryBytes)} · storage ${com.meshlit.ui.modern.formatBytes(offer.freeDiskBytes)} · worker threads ${offer.cpuThreads} · thermal ${offer.thermalStatus} · control RTT ${assessment.latencyMs} ms",
+                        style=MaterialTheme.typography.bodySmall)
+                    Text(assessment.reason,style=MaterialTheme.typography.bodySmall)
+                }
+            } }
+            OutlinedButton(enabled=!placementLocked,onClick={action{
+                when(val scan=com.meshlit.devices.QrScanner.scan(context)){
+                    is com.meshlit.devices.QrScanner.ScanResult.Success -> scanned=LayerPairingQr.decode(scan.rawValue)
+                    com.meshlit.devices.QrScanner.ScanResult.Cancelled ->Unit
+                    else ->error="QR scanner unavailable; use manual pairing"
+                }
+            }}){Text("Scan worker QR")}
+            OutlinedButton(enabled=!placementLocked,onClick={add=true}){Text("Add approved worker")}
+            if (!placementLocked) {
+                val installed = models.filter { it.installed }
+                Text("Model", style = MaterialTheme.typography.titleMedium)
+                installed.forEach { model ->
+                    Row(Modifier.fillMaxWidth().selectable(selected == model.path, role = Role.RadioButton,
+                        onClick = { selected = model.path }).padding(vertical = T.medium),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected == model.path, onClick = null)
+                        Text(model.name, Modifier.padding(start = T.medium))
+                    }
+                }
+                Row {
+                    Text("Reload once if a worker drops",Modifier.weight(1f))
+                    Switch(recoverOnWorkerLoss,{recoverOnWorkerLoss=it},enabled=!placementLocked)
+                }
+                Text("If the coordinator process stops and an assigned worker cannot be reached, try the same model on the remaining approved devices. Send any interrupted message again yourself.",style=MaterialTheme.typography.bodySmall)
+                val hasModel = installed.any { it.path == selected }
+                val missing = minimumPeers - peers.size
+                val nextStep = when {
+                    !host.available() -> null
+                    libraryError != null -> libraryError
+                    !libraryLoaded -> "Reading the model library…"
+                    !groupLoaded -> "Reading approved workers…"
+                    installed.isEmpty() -> "Install a GGUF model in the model library."
+                    missing > 0 -> "Approve $missing more ${if (missing == 1) "worker" else "workers"} for this placement."
+                    !hasModel -> "Select the model to load."
+                    else -> null
+                }
+                nextStep?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Button(enabled=host.available() && missing <= 0 && hasModel,
+                    onClick={action{
+                        val options=models.first{it.path==selected}.runtimeOptions
+                        host.startPipeline(selected,options.contextSize,options.keyCacheType,recoverOnWorkerLoss)
+                    }}){Text("Negotiate and load cluster")}
+            }
+            HorizontalDivider()
+            Row {Text("Allow agents to control the paired cluster",Modifier.weight(1f));Switch(delegated,{delegated=it;host.setAgentControlAllowed(it)})}
         }
-        status.repairNotice?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
-        (error ?: status.error)?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-        if(status.log.isNotEmpty()) Text(status.log.takeLast(4).joinToString("\n"),style=MaterialTheme.typography.bodySmall)
+        if (status.log.isNotEmpty()) {
+            var showLog by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { showLog = !showLog }) { Text(if (showLog) "Hide activity" else "Show recent activity") }
+            if (showLog) Text(status.log.takeLast(4).joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+        }
     } }
     if(creatingGroup) AlertDialog(onDismissRequest={creatingGroup=false;newGroup=""},title={Text("New cluster group")},text={Column {
         Text("Pair workers into this group, then select it before loading a model.")

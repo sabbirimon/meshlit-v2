@@ -82,20 +82,20 @@ import java.io.File
         confirmButton={TextButton(onClick={showLicence=false}){Text("Close")}})
     Scaffold(topBar={TopAppBar(title={Text("HyperL libraries")},navigationIcon={TextButton(onClick=back){Text("Back")}})}){padding->
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("hyperl-list"),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            item{Text("HyperL alpha.6",style=MaterialTheme.typography.headlineSmall)
-                Text("Run vector programs locally with HyperL. Install the portable CPU runtime from the runtime manager.")}
+            item{Text("Local compute",style=MaterialTheme.typography.headlineSmall)
+                Text("Choose a runtime, edit a recipe and inspect its output.")}
             item{OutlinedCard{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Free for personal, developer and research use, and organizations below both enterprise thresholds. Large entities (US$10M revenue/budget or 100 employees) need a paid licence after their six-month production trial. Earlier Apache grants remain.")
                 TextButton(onClick={showLicence=true}){Text("Read full licence and notices")}
                 Row{Switch(enabled,{value->
                     if(prefs.edit().putBoolean("community-1-enabled",value).commit()){enabled=value;if(!value)running?.cancel()}
                     else output="Could not save HyperL setting"
-                },Modifier.testTag("hyperl-enable"));Text("Enable alpha.6 under these terms",Modifier.padding(start=8.dp,top=12.dp))}
+                },Modifier.testTag("hyperl-enable"));Text("Enable HyperL under these terms",Modifier.padding(start=8.dp,top=12.dp))}
             }}}
             if(policy.emergencyStopped)item{Text("Emergency stop is latched. Resume from Operations to allow execution.",color=MaterialTheme.colorScheme.error)}
             if(com.meshlit.core.common.control.ManagedFeature.HYPERL in policy.disabled)item{Text("HyperL is disabled in Operations.",color=MaterialTheme.colorScheme.error)}
             item { OutlinedButton(onClick = { showManager = true }, enabled = allowed) { Text("Manage downloadable HyperL runtime") } }
-            item{Text("1 · CPU workspace",style=MaterialTheme.typography.titleLarge)
+            item{Text("CPU workspace",style=MaterialTheme.typography.titleLarge)
                 Text(if (com.meshlit.BuildConfig.BUNDLED_HYPERL) "Native C99" else "Download-only build. Install HyperL once, then run a recipe here.",Modifier.testTag("hyperl-native"))}
             item{Box{OutlinedButton(onClick={menu=true},enabled=idle,modifier=Modifier.testTag("hyperl-recipe")){Text(HyperLLibrary.recipe(selected).title)}
                 DropdownMenu(menu,{menu=false}){HyperLLibrary.ids.forEach{id->DropdownMenuItem(text={Text(HyperLLibrary.recipe(id).title)},onClick={
@@ -121,17 +121,17 @@ import java.io.File
                 }}){Text("Measure CPU")}
                 OutlinedButton(enabled=nativeAllowed,onClick={start{"precise-sum/1 · Native C99\n${controller.precise(inputs,budget.toLong()*1024*1024)}"}},modifier=Modifier.testTag("hyperl-precise")){Text("Precise sum")}
             };Text("Precise sum uses one input vector and compensated double accumulation. Normal graph sums keep their original ordered float semantics.",style=MaterialTheme.typography.bodySmall)}
-            item{Text("2 · Source export",style=MaterialTheme.typography.titleLarge)
+            item{Text("Result",style=MaterialTheme.typography.titleLarge)
+                SelectionContainer{Text(output,modifier=Modifier.testTag("hyperl-output"),style=MaterialTheme.typography.bodyMedium)}}
+            item{OutlinedButton(enabled=idle,onClick={clipboard.setText(AnnotatedString(output))}){Text("Copy output")}}
+            item{Text("Source export",style=MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     FilterChip(sourceTarget==HyperLTarget.METAL,{sourceTarget=HyperLTarget.METAL},label={Text("Metal source")},enabled=idle)
                     FilterChip(sourceTarget==HyperLTarget.VULKAN_SPIRV,{sourceTarget=HyperLTarget.VULKAN_SPIRV},label={Text("Vulkan source")},enabled=idle)
                 };OutlinedButton(enabled=allowed,onClick={start{controller.emit(program,sourceTarget)}}){Text("Generate source")}}
-            item{Text("3 · Encrypted datasets",style=MaterialTheme.typography.titleLarge)
+            item{Text("Encrypted datasets",style=MaterialTheme.typography.titleLarge)
                 if(Build.VERSION.SDK_INT>=26) HyperLDatasetPanel(control,allowed,::start)
                 else Text("Dataset storage requires Android 8/API 26. CPU and source tools remain available on Android 7.")}
-            item{Text("Result",style=MaterialTheme.typography.titleLarge)
-                SelectionContainer{Text(output,modifier=Modifier.testTag("hyperl-output"),style=MaterialTheme.typography.bodyMedium)}}
-            item{OutlinedButton(enabled=idle,onClick={clipboard.setText(AnnotatedString(output))}){Text("Copy output")}}
             item{Text("Admission estimates do not reserve memory. The runtime manager contacts the release channel when you choose Install or update. Selected document providers may synchronize imports/exports to their own servers. Native elapsed time includes JNI copies; it is not model token speed.",style=MaterialTheme.typography.bodySmall)}
         }
     }

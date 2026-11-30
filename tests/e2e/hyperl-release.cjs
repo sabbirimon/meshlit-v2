@@ -51,8 +51,12 @@ async function test() {
         const first = release(1,wasm);
         await click('update','No stable release');
         files.set('stable.json',first);
+        assert.equal(await page.locator('#update').innerText(),'Install runtime');
         await click('update','Installed and verified 1.0.1');
+        assert.equal(await page.locator('#update').innerText(),'Check for update');
+        assert.equal(await page.locator('#releaseFeedback > #result').count(),1);
         await click('run','[0,6,12]');
+        assert.equal(await page.locator('#runFeedback > #result').count(),1);
         assert.equal(await page.locator('#rollback').isDisabled(),true);
         const secondBytes = Buffer.concat([wasm,Buffer.from([0,2,1,97])]); // Valid custom section.
         const second = release(2,secondBytes);
@@ -74,6 +78,7 @@ async function test() {
         assert.match(await page.locator('#installed').textContent(),/1.0.2.*1.0.1/);
         online = false;
         await page.reload();
+        assert.equal(await page.locator('#rollback').innerText(),'Restore 1.0.1');
         await click('rollback','Restored 1.0.1');
         await page.reload();
         await click('run','[0,6,12]');

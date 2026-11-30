@@ -1,0 +1,215 @@
+{
+  "date": "2026-11-30",
+  "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "prompt": "Once upon a time",
+  "fixedSevenCompletionTokens": [
+    11,
+    1052,
+    572,
+    264,
+    883,
+    6941,
+    3757
+  ],
+  "configuration": "Single local CPU model process per device. Two threads, context 256, greedy seed 42, prompt cache disabled, flash attention and repacking disabled. Each device first generated eight tokens and then received identical prompt token IDs plus seven fixed completion tokens for a new one-token request.",
+  "devices": [
+    {
+      "device": "Intel-Mac",
+      "serverSha256": "3d14df897d14f2ba62683d69a0a494fe248de6d9d1ba0320973faeaac5d60a2c",
+      "initialPromptTokenIds": [
+        12522,
+        5193,
+        264,
+        882
+      ],
+      "greedyEightTokens": {
+        "tokens": [
+          11,
+          1052,
+          572,
+          264,
+          883,
+          6941,
+          3757,
+          879
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 879,
+            "logprob": -0.8039378523826599
+          },
+          {
+            "id": 13,
+            "logprob": -0.8887385725975037
+          },
+          {
+            "id": 11,
+            "logprob": -2.8531618118286133
+          }
+        ]
+      },
+      "fixedPrefixOneToken": {
+        "tokens": [
+          879
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 879,
+            "logprob": -0.8242886662483215
+          },
+          {
+            "id": 13,
+            "logprob": -0.8644288182258606
+          },
+          {
+            "id": 11,
+            "logprob": -2.9142982959747314
+          }
+        ]
+      },
+      "osBuild": "24H241"
+    },
+    {
+      "device": "SM-A207F",
+      "serverSha256": "94b1cdc646294e8024b7b92e759837b751b9d535c72551f323007c32747c8cff",
+      "initialPromptTokenIds": [
+        12522,
+        5193,
+        264,
+        882
+      ],
+      "greedyEightTokens": {
+        "tokens": [
+          11,
+          1052,
+          572,
+          264,
+          883,
+          6941,
+          3757,
+          13
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 13,
+            "logprob": -0.8342300057411194
+          },
+          {
+            "id": 879,
+            "logprob": -0.8496584892272949
+          },
+          {
+            "id": 11,
+            "logprob": -2.876281499862671
+          }
+        ]
+      },
+      "fixedPrefixOneToken": {
+        "tokens": [
+          13
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 13,
+            "logprob": -0.7587518692016602
+          },
+          {
+            "id": 879,
+            "logprob": -0.9220780730247498
+          },
+          {
+            "id": 11,
+            "logprob": -2.9135208129882812
+          }
+        ]
+      },
+      "osBuild": "samsung/a20sxx/a20s:11/RP1A.200720.012/A207FXXS5CWE1:user/release-keys"
+    },
+    {
+      "device": "A202SH",
+      "serverSha256": "94b1cdc646294e8024b7b92e759837b751b9d535c72551f323007c32747c8cff",
+      "initialPromptTokenIds": [
+        12522,
+        5193,
+        264,
+        882
+      ],
+      "greedyEightTokens": {
+        "tokens": [
+          11,
+          1052,
+          572,
+          264,
+          883,
+          6941,
+          3757,
+          13
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 13,
+            "logprob": -0.8342300057411194
+          },
+          {
+            "id": 879,
+            "logprob": -0.8496584892272949
+          },
+          {
+            "id": 11,
+            "logprob": -2.876281499862671
+          }
+        ]
+      },
+      "fixedPrefixOneToken": {
+        "tokens": [
+          13
+        ],
+        "lastTokenTop3": [
+          {
+            "id": 13,
+            "logprob": -0.7587518692016602
+          },
+          {
+            "id": 879,
+            "logprob": -0.9220780730247498
+          },
+          {
+            "id": 11,
+            "logprob": -2.9135208129882812
+          }
+        ]
+      },
+      "osBuild": "SG/SGA202SH/Mineva:14/SA180/03.00.05:user/release-keys"
+    }
+  ],
+  "nativeCliArguments": [
+    "-t",
+    "2",
+    "-c",
+    "256",
+    "--parallel",
+    "1",
+    "--no-ui",
+    "--no-repack",
+    "--flash-attn",
+    "off",
+    "--device",
+    "none",
+    "-ngl",
+    "0"
+  ],
+  "requests": {
+    "tokenize": {
+      "content": "Once upon a time",
+      "add_special": true
+    },
+    "completionOptions": {
+      "seed": 42,
+      "temperature": 0,
+      "cache_prompt": false,
+      "n_probs": 3,
+      "return_tokens": true,
+      "stream": false
+    }
+  }
+}

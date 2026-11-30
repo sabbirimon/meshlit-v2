@@ -4,18 +4,60 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com/sabbirimon/hyperl-releases/main/">
 <title>HyperL runtime · Meshlit</title>
 <style>
-:root{color-scheme:light dark;font:16px system-ui,sans-serif}body{max-width:46rem;margin:auto;padding:1.25rem}
-button,textarea{font:inherit}button{padding:.55rem .8rem;margin:.25rem .25rem .25rem 0}textarea{box-sizing:border-box;width:100%;font:14px monospace}
-output,pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin:.75rem 0 .25rem}h1,h2{margin-bottom:.35rem}
+:root {
+    color-scheme: light dark;
+    --page: #f2f5f3; --surface: #ffffff; --ink: #172921; --muted: #4e6459;
+    --line: #bdcdc3; --accent: #126144; --on-accent: #ffffff; --code: #f4f7f5;
+    --danger: #9e2d25;
+    font: 100%/1.5 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+    :root { --page: #101914; --surface: #19251e; --ink: #e7f2ea; --muted: #b5c9bb;
+        --line: #52685a; --accent: #97dfb7; --on-accent: #0e3323; --code: #111c16; --danger: #ffb7aa; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+main { max-width: 48rem; margin: auto; padding: clamp(1rem,4vw,2rem); }
+h1,h2,p { margin: 0; }
+h1 { font-size: clamp(1.8rem,5vw,2.5rem); letter-spacing: -.03em; line-height: 1.15; }
+h2 { font-size: 1.25rem; }
+header p, .hint { margin-top: .4rem; color: var(--muted); }
+section { margin-top: 1rem; padding: clamp(.9rem,3vw,1.5rem); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 1rem; }
+#installed { font-weight: 650; font-size: 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+button,textarea { font: inherit; }
+button,summary { min-height: 48px; cursor: pointer; }
+button { padding: .55rem 1rem; border-radius: .65rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+details { margin-top: 1rem; border-top: 1px solid var(--line); }
+summary { padding: .8rem 0; }
+label { display: block; margin: 1rem 0 .35rem; font-weight: 600; }
+textarea,pre { font: .9rem/1.5 ui-monospace, monospace; }
+textarea { width: 100%; resize: vertical; background: var(--code); color: var(--ink); border: 1px solid var(--line);
+    padding: .7rem; border-radius: .55rem; }
+output,pre { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre { margin: .7rem 0 0; }
+#result:not(:empty),#notices:not(:empty) { background: var(--code); padding: .8rem; border-radius: .55rem; }
+#notices { max-height: 20rem; overflow: auto; }
+#result[data-error="true"] { color: var(--danger); }
 </style>
-<h1>HyperL runtime</h1><p>Install a signed portable CPU runtime for this Meshlit client. Install or update contacts the public HyperL binary channel. Your program and inputs run locally.</p>
+<main><header><h1>HyperL runtime</h1><p>Manage the portable CPU runtime for this Meshlit client.</p></header>
+<section aria-label="Runtime installation">
 <output id="installed" aria-live="polite">Reading installed runtime…</output>
-<button id="update" disabled>Install or update</button><button id="rollback" disabled>Roll back</button>
+<p class="hint" id="versionHint">Checking local storage…</p>
+<div class="actions"><button class="primary" id="update" disabled>Install or update</button><button id="rollback" disabled>Roll back</button></div>
+<div id="releaseFeedback"></div>
 <details><summary>Installed runtime licences and notices</summary><pre id="notices"></pre></details>
-<h2>Run a vector program</h2>
+</section>
+<section aria-labelledby="editorTitle"><h2 id="editorTitle">Run a vector program</h2>
+<p class="hint">Edit the program and inputs to run on this device.</p>
 <label for="program">HyperL program</label><textarea id="program" rows="6" maxlength="65536">{"format":"hyperl/1","inputs":["x","w"],"instructions":[{"output":"p","operation":"multiply","inputs":["x","w"]},{"output":"y","operation":"relu","inputs":["p"]}],"output":"y"}</textarea>
 <label for="vectors">Input vectors</label><textarea id="vectors" rows="2" maxlength="65536">{"x":[-1,2,3],"w":[2,3,4]}</textarea>
-<button id="run" disabled>Run locally</button><button id="stop" disabled>Stop</button><pre id="result" role="status"></pre>
+<div class="actions"><button class="primary" id="run" disabled>Run locally</button><button id="stop" disabled>Stop</button></div>
+<div id="runFeedback"><pre id="result" role="status"></pre></div></section></main>
 <script>
 'use strict';
 const channel = 'https://raw.githubusercontent.com/sabbirimon/hyperl-releases/main/';
@@ -209,15 +251,22 @@ async function rollback() {
 async function render() {
     const s = await state();
     $('installed').textContent = s.active ? 'Installed '+s.active.version+(s.previous ? ' · Previous '+s.previous.version : '') : 'No portable runtime installed.';
+    $('update').textContent = s.active ? 'Check for update' : 'Install runtime';
+    $('rollback').textContent = s.previous ? 'Restore ' + s.previous.version : 'Roll back';
+    $('versionHint').textContent = !s.active ? 'Install downloads the signed binary and its notices.'
+        : s.previous ? 'Restore switches to the previous version offline.' : 'Ready to use offline. Your next update will keep this version for rollback.';
     $('notices').textContent = s.active ? new TextDecoder().decode(s.active.notices) : 'Not installed.';
     $('update').disabled = busy; $('rollback').disabled = busy || !s.previous; $('run').disabled = busy || !s.active;
 }
 async function action(work, stoppable = false) {
     if (busy) return;
     busy = true; stopped = false;
+    const result = $('result');
+    $(stoppable ? 'runFeedback' : 'releaseFeedback').appendChild(result);
+    result.dataset.error = 'false';
     $('stop').disabled = !stoppable;
     try { await render(); $('result').textContent='Working…'; $('result').textContent = await work(); }
-    catch (err) { $('result').textContent = String(err.message || err); }
+    catch (err) { result.dataset.error = 'true'; result.textContent = String(err.message || err); }
     finally { busy=false; $('stop').disabled=true; await render(); }
 }
 $('update').disabled = true;
@@ -246,5 +295,5 @@ async function runWorkbench(program, vectors, budgetBytes) {
         finally { busy = false; }
     } catch (err) { HyperLWorkbench.complete('Failed · ' + String(err.message || err)); }
 }
-storeReady.catch(err => {$('installed').textContent='Local runtime storage unavailable: '+err.message;});
+storeReady.catch(err => {$('installed').textContent='Local runtime storage unavailable: '+err.message; $('versionHint').textContent='';});
 </script></html>
