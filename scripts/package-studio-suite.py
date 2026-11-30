@@ -41,7 +41,24 @@ def inventory(folder):
     return {"files": len(regular), "applicationBytes": sum(p.stat().st_size for p in regular) - weights, "modelBytes": weights}
 
 
-def package_extension(suite):
+def pinned_adapters(wheel=None):
+    """HyperL owns the adapter artifact. Offline Studio builds use the pinned snapshot."""
+    spec = json.loads((ROOT / "companions/native-studio/adapter-contract.json").read_text())
+    names = ("model-adapters.cjs", "model_worker.py", "LICENSE")
+    if wheel:
+        with zipfile.ZipFile(wheel) as archive:
+            files = {name: archive.read("hyperl/studio_adapters/" + name) for name in names}
+    else:
+        source = ROOT / "companions/native-studio/extension"
+        files = {name: ((ROOT if name == "LICENSE" else source) / name).read_bytes() for name in names}
+    for name, content in files.items():
+        if hashlib.sha256(content).hexdigest() != spec["sha256"][name]:
+            raise ValueError("Studio adapter differs from reviewed HyperL SDK: " + name)
+    return files
+
+
+def package_extension(suite, wheel=None):
+    adapters = pinned_adapters(wheel)
     src = ROOT / "companions/native-studio/extension"
     sdk = src.parent / "catalog-sdk"
     npm = shutil.which("npm")
@@ -62,7 +79,12 @@ def package_extension(suite):
         bundle.writestr("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="html" ContentType="text/html"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="py" ContentType="text/x-python"/><Default Extension="json" ContentType="application/json"/><Default Extension="cjs" ContentType="application/javascript"/><Default Extension="vsixmanifest" ContentType="text/xml"/></Types>')
         bundle.write(ROOT / "shared-workspace/src/jvmMain/resources/hyperl-client/runtime.html", "extension/hyperl-runtime.html")
         bundle.write(ROOT / "companions/studio-runtime/extension/hyperl-manager.cjs", "extension/hyperl-manager.cjs")
+        for adapter_name, data in adapters.items():
+            dest = "hyperl-adapter-LICENSE" if adapter_name == "LICENSE" else adapter_name
+            bundle.writestr("extension/" + dest, data)
         for file in sorted(src.iterdir()):
+            if file.name in adapters:
+                continue
             if (file.suffix in (".cjs", ".json") or file.name == "model_worker.py") and ".test." not in file.name:
                 bundle.write(file, "extension/" + file.name)
         for file in sorted(sdk.rglob("*")):
@@ -124,6 +146,7 @@ def main():
     parser.add_argument("resources", type=Path, help="Validated stage-desktop-inference.py resources")
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", required=True, type=Path)
+    parser.add_argument("--hyperl-sdk-wheel", type=Path, help="Use the pinned adapter files from a built HyperL wheel")
     args = parser.parse_args()
     specs = json.loads((ROOT / "desktopApp/distribution/studio-tools.json").read_text())[TARGET]
     output = args.output.resolve()
@@ -170,7 +193,7 @@ def main():
     else:
         helper = "windows.ps1" if SYSTEM == "Windows" else "linux.py"
         shutil.copy2(ROOT/"companions/native-studio/automation"/helper, automation)
-    package_extension(suite)
+    package_extension(suite,args.hyperl_sdk_wheel)
     launcher(suite, rcedit)
     if SYSTEM == "Linux":
         shutil.copy2(ROOT / "companions/native-studio/meshlit-studio.apparmor", suite)

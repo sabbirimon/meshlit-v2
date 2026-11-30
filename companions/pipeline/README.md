@@ -65,3 +65,25 @@ against the non-streaming response and checks that both workers received model b
 It samples the sum of process RSS every 50 ms during generation. Shared pages can count
 more than once. The model is hashed before startup, so the OS file cache can be warm.
 Repeat across physical devices before using these timings for placement decisions.
+
+### Recover a Meshlit job on a HyperL fleet
+
+With the matching HyperL Python SDK installed, use `hyperl_job.py` from this
+directory for a job assigned to an approved fleet origin and tenant certificate.
+Supply a stable Meshlit job ID, a private SQLite path and your approved client
+certificate, key and CA. A submit reads a JSON file with `pool`, `profile` and
+`payload`. The two commands that follow need only the saved ID and provider settings.
+
+```sh
+python3 hyperl_job.py submit --job experiment-17 --work work.json --database jobs.sqlite \
+  --provider "$PROVIDER" --certificate "$CERT" --key "$KEY" --ca "$CA"
+python3 hyperl_job.py status --job experiment-17 --database jobs.sqlite \
+  --provider "$PROVIDER" --certificate "$CERT" --key "$KEY" --ca "$CA"
+python3 hyperl_job.py stop --job experiment-17 --database jobs.sqlite \
+  --provider "$PROVIDER" --certificate "$CERT" --key "$KEY" --ca "$CA"
+```
+
+The client saves the request digest before submission and reads provider status by
+the same tenant-scoped key after a disconnect. It persists Stop intent and the accepted
+terminal receipt. A provider lease expiry leaves the outcome uncertain. Reopen the same
+database with the same provider identity to reconcile a missing acknowledgment.
