@@ -81,7 +81,7 @@ import kotlinx.coroutines.*
         if(status.estimatedKvBytes>0) Text("Estimated KV: ${com.meshlit.ui.modern.formatBytes(status.estimatedKvBytes)} · allocation remains subject to native placement")
         peers.forEach { peer -> Column {
             Row {Text("${peer.host}:${peer.port}",Modifier.weight(1f))
-            TextButton(enabled=!placementLocked,onClick={action{peers=withContext(Dispatchers.IO){host.removePeer(peer)};assessments=host.assessGroup()}}){Text("Remove")}
+            TextButton(onClick={action{peers=withContext(Dispatchers.IO){host.removePeer(peer)};assessments=host.assessGroup()}}){Text(if(placementLocked) "Revoke and stop cluster" else "Remove")}
             }
             assessments.firstOrNull{it.peer.host==peer.host && it.peer.port==peer.port}?.let{assessment->
                 val offer=assessment.offer

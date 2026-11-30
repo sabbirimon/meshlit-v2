@@ -108,6 +108,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
     fun groups():List<String> = (peers().map{it.group}+activeGroup()+"default").distinct().sorted()
     fun groupPeers():List<PipelinePeer> = peers().filter{it.group==activeGroup()}
     fun setActiveGroup(name:String):List<PipelinePeer> {
+        check(!status.value.coordinator && !status.value.starting && !status.value.repairing) { "Stop the cluster before changing its active group" }
         val selected=name.trim();require(validGroupName(selected)) { "Group name must be 1–32 letters, numbers, spaces, underscores or hyphens" }
         credentials.putCommitted("active-group",selected)
         return groupPeers()
@@ -168,10 +169,18 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             )
         }
     }
-    fun removePeer(peer:PipelinePeer):List<PipelinePeer> {
+    suspend fun removePeer(peer:PipelinePeer):List<PipelinePeer> = withContext(NonCancellable) {
         // A lowered capacity must never prevent removing old members until the group is compliant.
-        credentials.put("peers",Json.encodeToString(peers().filterNot{it.host==peer.host && it.port==peer.port}))
-        return groupPeers()
+        val approved = peers()
+        val removed = approved.filter { it.host == peer.host && it.port == peer.port }
+        val revokeActive = removed.any { it.group == activeGroup() } &&
+            (status.value.starting || status.value.coordinator || status.value.repairing)
+        credentials.putCommitted("peers",Json.encodeToString(approved - removed.toSet()))
+        if (revokeActive) {
+            inference.cancel()
+            stopPipeline()
+        }
+        groupPeers()
     }
     fun pairingToken():String=credentials.get("token") ?: randomToken().also {credentials.put("token",it)}
     fun rotatePairingToken() {
@@ -369,7 +378,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                             }
                         }
                         _status.update{it.copy(coordinator=paired.isNotEmpty(),local=paired.isEmpty())}
-                        val selected=RpcPipelineEngine(httpPort,token,path,if(paired.isEmpty()) "llama-native-local" else "llama-rpc-layer") {lock.withLock {stopServerInternal();stopServiceIfIdle()}}
+                        val selected=RpcPipelineEngine(httpPort,token,path,if(paired.isEmpty()) "llama-native-local" else "llama-rpc-layer", loadedArtifactPath=loadedPath) {lock.withLock {stopServerInternal();stopServiceIfIdle()}}
                         val process=server!!
                         scope.launch(Dispatchers.IO) {
                             process.waitFor()

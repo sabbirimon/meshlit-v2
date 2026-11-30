@@ -87,3 +87,23 @@ The client saves the request digest before submission and reads provider status 
 the same tenant-scoped key after a disconnect. It persists Stop intent and the accepted
 terminal receipt. A provider lease expiry leaves the outcome uncertain. Reopen the same
 database with the same provider identity to reconcile a missing acknowledgment.
+
+### Measure CPU placement with a USB phone
+
+With one authorized ARM64 Android device, the native host binaries and a matching
+ARM64 worker build, run the following from the repository root. The harness stages
+the worker under a unique temporary device directory and checks its digest.
+It interrupts only that worker after the first token of a separate request.
+
+```sh
+python3 scripts/qualify-usb-placement.py \
+  --model app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --sha256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db \
+  --worker build/pipeline-android-arm64-v8a/bin/ggml-rpc-server \
+  --output build/usb-placement-new
+```
+
+A nonzero exit on a numerical mismatch preserves both sequences in `phone.json`.
+The capture includes the phone's before/after thermal and memory samples. Host RSS
+covers local processes only. This fixture uses a temporary loopback worker over USB.
+App-managed pair approval and revocation have a separate instrumentation test.

@@ -23,7 +23,7 @@ import org.koin.core.context.GlobalContext
 class NativeAndroidSmokeTest {
     @Test fun packagedWorkerAndNativeModelExecute()=runBlocking {
         val koin=GlobalContext.get();val host=koin.get<PipelineHost>();val library=koin.get<ModelLibrary>();val inference=koin.get<InferenceCoordinator>()
-        withTimeout(240000){
+        withTimeout(600000){
             library.ready.await();check(!host.active()){"Stop the active native pipeline before this explicit test"}
             val model=library.models.value.single{it.bundled && it.installed}
             val settings=koin.get<SettingsRepository>()
@@ -34,6 +34,10 @@ class NativeAndroidSmokeTest {
                 .filterIsInstance<Inet4Address>().first{it.isSiteLocalAddress}.hostAddress!!
             assertTrue("Packaged native runtime is missing",host.available())
             val createdCheckpoints=mutableListOf<String>()
+            val context = koin.get<android.content.Context>()
+            val importDirectory = java.io.File(context.cacheDir, "model-update-" + java.util.UUID.randomUUID()).also { check(it.mkdir()) }
+            val imported = java.io.File(importDirectory,"library-entry.gguf")
+            java.io.File(model.path).copyTo(imported)
             try {
                 settings.setFirewallPolicy(permitted)
                 withTimeout(5000){while(firewall.portLayer!=permitted) delay(10)}
@@ -43,15 +47,27 @@ class NativeAndroidSmokeTest {
                 val bad=runCatching{withContext(Dispatchers.IO){RpcTunnel.queryCapabilities(address,host.publicPort,host.fingerprint(),"0".repeat(64))}}
                 assertTrue("Wrong token accepted",bad.isFailure)
                 host.stopWorker();assertFalse(host.status.value.worker)
-                host.startLocal(model.path,ModelRuntimeOptions(LocalModelBackend.NATIVE_LOCAL,512,"q8_0"))
+                host.startLocal(imported.absolutePath,ModelRuntimeOptions(LocalModelBackend.NATIVE_LOCAL,512,"q8_0"))
                 assertEquals(512,inference.loadedModel()?.contextSize)
                 assertEquals("llama-native-local",inference.engineTag)
                 val text=StringBuilder()
                 val result=inference.infer(InferenceRequest("Say hello.",maxTokens=16,temperature=0f,seed=42,onToken={text.append(it)}))
                 assertTrue("Native generation failed: $result",result is MeshlitResult.Success);assertTrue(text.isNotBlank())
                 assertEquals("Cache-disabled baseline reused prompt tokens",0,(result as MeshlitResult.Success).value.cachedPromptTokens)
+                // A new, still-valid GGUF with distinct trailing padding replaces the library path.
+                val replacement = java.io.File(importDirectory, "replacement.gguf")
+                java.io.File(model.path).copyTo(replacement)
+                replacement.appendBytes(ByteArray(32))
+                android.system.Os.rename(replacement.path, imported.path)
                 val saved=host.saveCheckpoint().also{createdCheckpoints+=it.id}
                 assertTrue(saved.tokens>0);assertTrue(saved.bytes>0)
+                val continuation = InferenceRequest("Say hello."+text.toString(), maxTokens=1, temperature=0f,
+                    seed=42, reuseContext=true, onToken={})
+                val expectedNext = inference.infer(continuation)
+                check(expectedNext is MeshlitResult.Success && expectedNext.value.generatedTokens == 1)
+                host.stopPipeline()
+                host.startLocal(imported.absolutePath,ModelRuntimeOptions(LocalModelBackend.NATIVE_LOCAL,512,"q8_0"))
+                assertTrue("Different model revision accepted",runCatching{host.restoreCheckpoint(saved.id)}.isFailure)
                 host.stopPipeline()
                 host.startLocal(model.path,ModelRuntimeOptions(LocalModelBackend.NATIVE_LOCAL,256,"q8_0"))
                 assertTrue("Mismatched context checkpoint accepted",runCatching{host.restoreCheckpoint(saved.id)}.isFailure)
@@ -59,13 +75,17 @@ class NativeAndroidSmokeTest {
                 host.startLocal(model.path,ModelRuntimeOptions(LocalModelBackend.NATIVE_LOCAL,512,"q8_0"))
                 val restored=host.restoreCheckpoint(saved.id)
                 assertEquals(saved.tokens,restored.tokens)
+                val resumedNext = inference.infer(continuation)
+                check(resumedNext is MeshlitResult.Success && resumedNext.value.generatedTokens == 1)
+                assertTrue((resumedNext.value.cachedPromptTokens ?: 0) > 0)
+                assertEquals(expectedNext.value.finalText, resumedNext.value.finalText)
+                host.restoreCheckpoint(saved.id)
                 val resumed=inference.infer(InferenceRequest("Say hello.",maxTokens=16,temperature=0f,seed=42,reuseContext=true,onToken={}))
                 assertTrue("Restored native generation failed: $resumed",resumed is MeshlitResult.Success)
                 val value=(resumed as MeshlitResult.Success).value
                 assertTrue("Native did not reuse restored tokens",(value.cachedPromptTokens ?: 0)>0)
                 assertTrue("Prompt reuse exceeds prompt size",value.cachedPromptTokens!! <= requireNotNull(value.promptTokens))
                 assertEquals(text.toString(),value.finalText)
-                val context=koin.get<android.content.Context>()
                 val blob=java.io.File(context.filesDir,"native-checkpoints/${saved.id}.kv.aes")
                 java.io.RandomAccessFile(blob,"rw").use{file->file.seek(file.length()-1);val old=file.readByte();file.seek(file.length()-1);file.writeByte(old.toInt() xor 1)}
                 assertTrue("Corrupted ciphertext was accepted",runCatching{host.restoreCheckpoint(saved.id)}.isFailure)
@@ -84,6 +104,7 @@ class NativeAndroidSmokeTest {
                 host.stopAll()
                 val retained=host.checkpointList().map{it.id}.toSet()
                 createdCheckpoints.filter{it in retained}.forEach{host.deleteCheckpoint(it)}
+                importDirectory.deleteRecursively()
                 settings.setFirewallPolicy(previous)
             }}
             assertFalse(host.active());assertNull(inference.loadedModel())

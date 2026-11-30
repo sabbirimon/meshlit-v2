@@ -17,7 +17,8 @@ async function test() {
     const file = path.join(temp,'runtime.html');
     const files = new Map();
     const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-    function release(sequence, binary, extra={}) {
+    const successor = generateKeyPairSync('ec', {namedCurve:'P-256'});
+    function release(sequence, binary, extra={}, signer=privateKey) {
         const notices = Buffer.from('Fixture notices ' + sequence);
         const m = {format:'hyperl-portable/1', abi:1, version:'1.0.'+sequence, sequence, bytes:binary.length,
             sha256:hash(binary), noticesBytes:notices.length, noticesSha256:hash(notices), ...extra};
@@ -25,9 +26,10 @@ async function test() {
         files.set(m.sha256+'.wasm', binary);
         files.set(m.noticesSha256+'.txt', notices);
         return Buffer.from(JSON.stringify({payload:payload.toString('base64'),
-            signature:sign('sha256',payload,{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64')}));
+            signature:sign('sha256',payload,{key:signer,dsaEncoding:'ieee-p1363'}).toString('base64')}));
     }
-    await fs.writeFile(file, html.replace(/const publicKey = '[^']+';/, "const publicKey = '"+key+"';"));
+    const oldClient = html.replace(/const publicKey = '[^']+';/, "const publicKey = '"+key+"';");
+    await fs.writeFile(file, oldClient);
     let browser;
     try {
         browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined});
@@ -82,6 +84,33 @@ async function test() {
         await click('update','obsolete or conflicting');
         files.set('stable.json',second);
         await click('update','Installed and verified 1.0.2');
+        // Simulate shipping the client trust-root update before publisher cutover.
+        const nextKey = successor.publicKey.export({format:'der',type:'spki'}).toString('base64');
+        const rotatedClient = oldClient.replace(/const signingKeys = .*?;/,
+            'const signingKeys = '+JSON.stringify([{spki:key,first:1,last:2},
+                {spki:nextKey,first:3,last:100}])+';');
+        await fs.writeFile(file, rotatedClient);
+        await page.reload();
+        files.set('stable.json',release(3,wasm));
+        await click('update','signature check failed');
+        files.set('stable.json',release(3,wasm,{},successor.privateKey));
+        await click('update','Installed and verified 1.0.3');
+        await page.exposeFunction('recipeDone', message => { page.lastRecipe = message; });
+        const recipe = async () => {
+            page.lastRecipe = null;
+            await page.evaluate(async () => {
+                window.HyperLWorkbench = {complete: window.recipeDone};
+                await runWorkbench(document.getElementById('program').value, '{"x":[-5,3,5],"w":[2,4,6]}',16777216);
+            });
+            await page.waitForFunction(() => document.readyState === 'complete');
+            assert.match(page.lastRecipe, /\[0,12,30\]/);
+            return page.lastRecipe;
+        };
+        assert.match(await recipe(),/1\.0\.3/);
+        online = false;
+        await click('rollback','Restored 1.0.2');
+        assert.match(await recipe(),/1\.0\.2/);
+        assert.equal(offlineRequests,0);
         console.log('Passed install, update, persistence, tamper and compatibility rejection, offline rollback, replay protection and re-update.');
     } finally { await browser?.close(); await fs.rm(temp,{recursive:true,force:true}); }
 }

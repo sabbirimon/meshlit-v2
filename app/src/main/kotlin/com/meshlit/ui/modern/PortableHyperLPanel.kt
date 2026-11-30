@@ -8,6 +8,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -27,21 +30,40 @@ import kotlinx.coroutines.withTimeout
 
 private const val MANAGER_ORIGIN = "https://hyperl-client.meshlit.invalid/"
 
+internal data class PortableRecipe(val program: String, val inputs: String, val budgetBytes: Long)
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun PortableHyperLPanel(gate: OperationGate, close: () -> Unit) {
+internal fun PortableHyperLPanel(gate: OperationGate, recipe: PortableRecipe? = null,
+                                result: (String) -> Unit = {}, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val webDispatcher = remember { Handler(Looper.getMainLooper()).asCoroutineDispatcher() }
     BackHandler(onBack = close)
     Column(Modifier.fillMaxSize()) {
-        TextButton(onClick = close) { Text("Back to HyperL") }
-        AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
+        if (recipe != null) Text("Running the selected recipe on the installed HyperL runtime…")
+        TextButton(onClick = close) { Text(if (recipe == null) "Back to HyperL" else "Stop") }
+        AndroidView(modifier = if (recipe == null) Modifier.fillMaxSize() else Modifier.size(1.dp), factory = { context ->
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                var dispatched = false
+                if (recipe != null) {
+                    addJavascriptInterface(object {
+                        @JavascriptInterface fun complete(message: String) {
+                            scope.launch(webDispatcher) { result(message.take(8192)) }
+                        }
+                    }, "HyperLWorkbench")
+                }
                 webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        if (recipe != null && !dispatched) {
+                            dispatched = true
+                            view.evaluateJavascript("runWorkbench(" + JSONObject.quote(recipe.program) + "," +
+                                JSONObject.quote(recipe.inputs) + "," + recipe.budgetBytes + ")", null)
+                        }
+                    }
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
                 }
                 // This app-owned, non-navigable page has no frames or remote scripts.
@@ -82,6 +104,6 @@ internal fun PortableHyperLPanel(gate: OperationGate, close: () -> Unit) {
                 val html = context.assets.open("hyperl-client/runtime.html").bufferedReader().use { it.readText() }
                 loadDataWithBaseURL(MANAGER_ORIGIN, html, "text/html", "UTF-8", null)
             }
-        }, onRelease = { it.removeJavascriptInterface("HyperLAdmission"); it.stopLoading(); it.destroy() }, update = {})
+        }, onRelease = { it.removeJavascriptInterface("HyperLWorkbench"); it.removeJavascriptInterface("HyperLAdmission"); it.stopLoading(); it.destroy() }, update = {})
     }
 }

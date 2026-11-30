@@ -1,0 +1,386 @@
+{
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "model_bytes": 491400032,
+  "identical_output": false,
+  "two_remote_buffers": true,
+  "physical_phone_proof": true,
+  "oversized_model_proof": false,
+  "tls_transport_proof": false,
+  "runtime": "existing pinned native CPU host binaries",
+  "binary_sha256": {
+    "llama-server": "3d14df897d14f2ba62683d69a0a494fe248de6d9d1ba0320973faeaac5d60a2c",
+    "ggml-rpc-server": "dbb6998381f2626a2344c0b476495a7dfe189e038724693f14e93ca2d1c011c8"
+  },
+  "baseline": {
+    "prompt_tokens": 4,
+    "output_tokens": 16,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 207.704,
+      "prompt_per_token_ms": 51.926,
+      "prompt_per_second": 19.258175095327967,
+      "predicted_n": 16,
+      "predicted_ms": 1540.129,
+      "predicted_per_token_ms": 102.67526666666666,
+      "predicted_per_second": 9.739443903724949
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": 184.72221097908914,
+    "inter_token_ms": [
+      89.83067501685582,
+      83.66481700795703,
+      81.94690899108537,
+      79.91863100323826,
+      83.88370799366385,
+      91.89936800976284,
+      100.9334120026324,
+      120.67806898267008,
+      92.48285801731981,
+      91.02411099593155,
+      78.66980897961184,
+      71.85195002239197,
+      89.08217999851331,
+      92.05558997928165,
+      83.6738750222139
+    ]
+  },
+  "two_workers": {
+    "prompt_tokens": 4,
+    "output_tokens": 16,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4,
+      "prompt_ms": 496.157,
+      "prompt_per_token_ms": 124.03925,
+      "prompt_per_second": 8.061964257281465,
+      "predicted_n": 16,
+      "predicted_ms": 4262.52,
+      "predicted_per_token_ms": 284.168,
+      "predicted_per_second": 3.519045071929281
+    },
+    "peak_memory_bytes": null,
+    "first_token_ms": 452.1891989861615,
+    "inter_token_ms": [
+      210.8574940066319,
+      214.86050501698628,
+      206.58409499446861,
+      208.69441897957586,
+      217.48927200678736,
+      205.15487200464122,
+      213.0715420062188,
+      206.7139330029022,
+      197.2559769928921,
+      218.12129899626598,
+      203.857259999495,
+      224.86982599366456,
+      218.69133700965904,
+      228.51274599088356,
+      190.91524500981905
+    ]
+  },
+  "reference_kernels": true,
+  "measurement_scope": "Local route then a local worker and an externally forwarded second worker, two threads per native process. Startup includes worker readiness for split placement. Model file cache can be warm. Token arrival uses the client clock. Sampled summed RSS covers requests and may count shared pages twice. Summed RSS excludes the forwarded worker. Physical identity requires the transport receipt.",
+  "identical_token_ids": false,
+  "token_ids": {
+    "baseline": [
+      11,
+      1052,
+      572,
+      264,
+      883,
+      6941,
+      3757,
+      879,
+      572,
+      1602,
+      1661,
+      518,
+      6888,
+      13,
+      1260,
+      10245
+    ],
+    "two_workers": [
+      11,
+      1052,
+      572,
+      264,
+      883,
+      6941,
+      3757,
+      13,
+      1260,
+      572,
+      264,
+      1602,
+      1661,
+      5458,
+      13,
+      1260
+    ]
+  },
+  "streaming": {
+    "baseline": {
+      "route_start_to_ready_ms": 3870.8170060126577,
+      "first_request": {
+        "output_tokens": 16,
+        "first_token_ms": 184.72221097908914,
+        "request_ms": 1517.3544179997407,
+        "inter_token_ms": [
+          89.83067501685582,
+          83.66481700795703,
+          81.94690899108537,
+          79.91863100323826,
+          83.88370799366385,
+          91.89936800976284,
+          100.9334120026324,
+          120.67806898267008,
+          92.48285801731981,
+          91.02411099593155,
+          78.66980897961184,
+          71.85195002239197,
+          89.08217999851331,
+          92.05558997928165,
+          83.6738750222139
+        ],
+        "generation_timings": {
+          "cache_n": 0,
+          "prompt_n": 4,
+          "prompt_ms": 180.732,
+          "prompt_per_token_ms": 45.183,
+          "prompt_per_second": 22.132217869552708,
+          "predicted_n": 16,
+          "predicted_ms": 1332.049,
+          "predicted_per_token_ms": 88.80326666666666,
+          "predicted_per_second": 11.260847010883234
+        },
+        "route_start_to_first_token_ms": 4099.893971986603
+      },
+      "warm_requests": [
+        {
+          "output_tokens": 16,
+          "first_token_ms": 184.40438999095932,
+          "request_ms": 1591.8464639980812,
+          "inter_token_ms": [
+            99.25859700888395,
+            94.53149500768632,
+            91.87332398141734,
+            86.68056901660748,
+            87.26385500631295,
+            89.06637199106626,
+            88.92938398639672,
+            105.12029801611789,
+            100.48769798595458,
+            93.91548900748603,
+            97.64722801628523,
+            95.89130099629983,
+            100.18980599124916,
+            90.93934699194506,
+            84.95573201798834
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 180.684,
+            "prompt_per_token_ms": 45.171,
+            "prompt_per_second": 22.138097451904983,
+            "predicted_n": 16,
+            "predicted_ms": 1406.804,
+            "predicted_per_token_ms": 93.78693333333334,
+            "predicted_per_second": 10.662466128899265
+          }
+        },
+        {
+          "output_tokens": 16,
+          "first_token_ms": 198.45516499481164,
+          "request_ms": 1748.8163660163991,
+          "inter_token_ms": [
+            104.78985399822704,
+            98.02929899888113,
+            99.17950700037181,
+            103.27357202186249,
+            98.52537699043751,
+            104.27466899272986,
+            88.21400100714527,
+            110.99698400357738,
+            106.32704899762757,
+            120.76428800355643,
+            118.43853100435808,
+            97.71722098230384,
+            94.89664700231515,
+            106.40963399782777,
+            97.73494501132518
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 195.789,
+            "prompt_per_token_ms": 48.94725,
+            "prompt_per_second": 20.430156954680804,
+            "predicted_n": 16,
+            "predicted_ms": 1549.455,
+            "predicted_per_token_ms": 103.297,
+            "predicted_per_second": 9.680823257209793
+          }
+        }
+      ],
+      "warm_median_first_token_ms": 191.42977749288548,
+      "warm_tokens_per_second": 9.575550996533885,
+      "sampled_peak_sum_rss_bytes": 554438656,
+      "rss_sample_interval_ms": 50,
+      "token_ids_sha256": "dc5a353995e1bc672f97687ed2b7f0a71e7aab40f59bae57b2bc3242a0388b3d"
+    },
+    "two_workers": {
+      "route_start_to_ready_ms": 17981.93275099038,
+      "first_request": {
+        "output_tokens": 16,
+        "first_token_ms": 452.1891989861615,
+        "request_ms": 3618.543224001769,
+        "inter_token_ms": [
+          210.8574940066319,
+          214.86050501698628,
+          206.58409499446861,
+          208.69441897957586,
+          217.48927200678736,
+          205.15487200464122,
+          213.0715420062188,
+          206.7139330029022,
+          197.2559769928921,
+          218.12129899626598,
+          203.857259999495,
+          224.86982599366456,
+          218.69133700965904,
+          228.51274599088356,
+          190.91524500981905
+        ],
+        "generation_timings": {
+          "cache_n": 0,
+          "prompt_n": 4,
+          "prompt_ms": 450.017,
+          "prompt_per_token_ms": 112.50425,
+          "prompt_per_second": 8.888553099105145,
+          "predicted_n": 16,
+          "predicted_ms": 3165.662,
+          "predicted_per_token_ms": 211.04413333333332,
+          "predicted_per_second": 4.738345407690399
+        },
+        "route_start_to_first_token_ms": 18435.668406978948
+      },
+      "warm_requests": [
+        {
+          "output_tokens": 16,
+          "first_token_ms": 6027.793664019555,
+          "request_ms": 9081.24661000329,
+          "inter_token_ms": [
+            211.68652299093083,
+            190.6757109973114,
+            212.62458601268008,
+            203.71260298998095,
+            190.51360001321882,
+            191.54183799400926,
+            218.85754200047813,
+            201.74695597961545,
+            199.0131260245107,
+            193.92612000228837,
+            231.517148000421,
+            197.70643397350796,
+            205.23034600773826,
+            203.96137100760825,
+            200.20489100716077
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 474.271,
+            "prompt_per_token_ms": 118.56775,
+            "prompt_per_second": 8.433996596882373,
+            "predicted_n": 16,
+            "predicted_ms": 3052.875,
+            "predicted_per_token_ms": 203.525,
+            "predicted_per_second": 4.913401302051345
+          }
+        },
+        {
+          "output_tokens": 16,
+          "first_token_ms": 456.01433800766245,
+          "request_ms": 4248.682112025563,
+          "inter_token_ms": [
+            212.4522700032685,
+            202.24682800471783,
+            226.25974199036136,
+            225.82459601107985,
+            193.05886200163513,
+            188.3314979786519,
+            194.98299600672908,
+            200.53297601407394,
+            209.2742749955505,
+            248.428724007681,
+            736.4386859990191,
+            257.2036469937302,
+            228.94617400015704,
+            231.46144198835827,
+            236.5939480077941
+          ],
+          "generation_timings": {
+            "cache_n": 0,
+            "prompt_n": 4,
+            "prompt_ms": 453.893,
+            "prompt_per_token_ms": 113.47325,
+            "prompt_per_second": 8.812649677346863,
+            "predicted_n": 16,
+            "predicted_ms": 3792.081,
+            "predicted_per_token_ms": 252.80540000000002,
+            "predicted_per_second": 3.9556117076613075
+          }
+        }
+      ],
+      "warm_median_first_token_ms": 3241.9040010136086,
+      "warm_tokens_per_second": 2.400406358369853,
+      "sampled_peak_sum_rss_bytes": 308371456,
+      "rss_sample_interval_ms": 50,
+      "token_ids_sha256": "5d0798adf08c5fa0300eecb48dda6aca6f630226905c14fd53a25a98a8c3aee3"
+    }
+  },
+  "host": {
+    "system": "Darwin",
+    "kernel_release": "24.6.0",
+    "architecture": "x86_64",
+    "logical_cpus": 16,
+    "os_version": "15.8.3",
+    "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz"
+  },
+  "generation_options": {
+    "prompt": "Once upon a time",
+    "seed": 42,
+    "temperature": 0,
+    "n_predict": 16,
+    "stream": false,
+    "cache_prompt": false
+  },
+  "requested_tokens": 16,
+  "warm_requests_per_route": 2,
+  "forwarded_second_worker": true,
+  "worker_loss": {
+    "first_token_seen": true,
+    "completed": false,
+    "error": "ValueError"
+  },
+  "phone": "SM-A207F",
+  "phoneAbi": "arm64-v8a",
+  "phoneBuild": "samsung/a20sxx/a20s:11/RP1A.200720.012/A207FXXS5CWE1:user/release-keys",
+  "phoneWorkerSha256": "e2b524f0ba7aed5d991c678f78810092a6a5a8182644d1ec1b41b754ad21562e",
+  "transport": "ADB USB to temporary loopback CPU worker",
+  "before": {
+    "battery": "AC powered: true\n  USB powered: false\n  Wireless powered: false\n  Max charging voltage: 5000000\n  level: 84\n  voltage: 4242\n  temperature: 302",
+    "batteryCurrentUa": "",
+    "thermalStatus": "Thermal Status: 0",
+    "memory": "MemTotal:        3627400 kB\nMemAvailable:    1071756 kB"
+  },
+  "after": {
+    "battery": "AC powered: true\n  USB powered: false\n  Wireless powered: false\n  Max charging voltage: 5000000\n  level: 84\n  voltage: 4234\n  temperature: 302",
+    "batteryCurrentUa": "",
+    "thermalStatus": "Thermal Status: 0",
+    "memory": "MemTotal:        3627400 kB\nMemAvailable:     741656 kB"
+  }
+}

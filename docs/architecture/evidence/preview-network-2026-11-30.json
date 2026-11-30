@@ -1,0 +1,114 @@
+{
+  "format": "meshlit-preview-network-audit/1",
+  "date": "2026-11-30",
+  "asset": "https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Android-arm64-debug.apk",
+  "sha256": "9cb9e3bea4faecd5b386efca5d1e7fbcf6dfb3d9155f02f23928865481cbac6f",
+  "signerCertificateSha256": "5ff69c3b0892e26c3a137ffb54fcc0e2c2e704d7920fa820206a3003b85d19ad",
+  "applicationId": "com.meshlit.v2.debug",
+  "versionName": "2.0.48",
+  "versionCode": 48,
+  "method": "Unmodified published APK, companion instrumentation. Cold process launch, load bundled weights, request eight greedy tokens, unload and force-stop.",
+  "runs": [
+    {
+      "device": "SM-A207F / Android 11",
+      "observer": "UID counters",
+      "provider": "runanywhere",
+      "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "outputCharacters": 33,
+      "phaseUidRxTxBytes": {
+        "load": [
+          0,
+          0
+        ],
+        "generate": [
+          0,
+          0
+        ],
+        "unloaded": [
+          324,
+          174
+        ]
+      },
+      "requestedAuthorities": []
+    },
+    {
+      "device": "SM-A207F / Android 11",
+      "observer": "UID counters and delegating ProxySelector",
+      "provider": "runanywhere",
+      "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "outputCharacters": 33,
+      "phaseUidRxTxBytes": {
+        "load": [
+          324,
+          174
+        ],
+        "generate": [
+          324,
+          174
+        ],
+        "unloaded": [
+          324,
+          174
+        ]
+      },
+      "requestedAuthorities": [
+        "https://dev.runanywhere.local",
+        "https://dev.runanywhere.local"
+      ]
+    },
+    {
+      "device": "Android 14 emulator",
+      "observer": "UID counters",
+      "provider": "runanywhere",
+      "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "outputCharacters": 33,
+      "phaseUidRxTxBytes": {
+        "load": [
+          0,
+          0
+        ],
+        "generate": [
+          0,
+          0
+        ],
+        "unloaded": [
+          0,
+          462
+        ]
+      },
+      "requestedAuthorities": []
+    },
+    {
+      "device": "Android 14 emulator",
+      "observer": "UID counters and delegating ProxySelector",
+      "provider": "runanywhere",
+      "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "outputCharacters": 33,
+      "phaseUidRxTxBytes": {
+        "load": [
+          0,
+          1540
+        ],
+        "generate": [
+          0,
+          1540
+        ],
+        "unloaded": [
+          0,
+          1868
+        ]
+      },
+      "requestedAuthorities": [
+        "https://dev.runanywhere.local",
+        "https://dev.runanywhere.local"
+      ]
+    }
+  ],
+  "appTransportLog": {
+    "device": "SM-A207F",
+    "method": "POST",
+    "endpoint": "https://dev.runanywhere.local/api/v2/sdk/telemetry/llm",
+    "outcome": "UnknownHostException on both observed requests"
+  },
+  "limits": "UID counters span load to unload. Emulator packet capture also contains system traffic. Neither provides payload attribution. No successful telemetry delivery observed. Other features, settings and releases require separate qualification."
+}

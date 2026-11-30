@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Repeat real CPU-vs-two-RPC-worker generation on one host. Not a phone/oversized proof."""
 import argparse, hashlib, json, os, signal, socket, subprocess, time, urllib.request, uuid
+import http.client
 import importlib.util
 import platform
 from pathlib import Path
@@ -9,7 +10,7 @@ from threading import Event, Thread
 from tempfile import NamedTemporaryFile
 
 
-def stream_sample(number, token, options, route_start=None):
+def stream_sample(number, token, options, route_start=None, on_first=None):
     payload = dict(options, stream=True, return_tokens=True)
     req = urllib.request.Request(
         f'http://127.0.0.1:{number}/completion',
@@ -38,6 +39,8 @@ def stream_sample(number, token, options, route_start=None):
                 raise ValueError('Expected one observed token ID per generation event')
             ids.extend(batch)
             arrivals.append(arrived)
+            if on_first and len(ids) == 1:
+                on_first()
     sample = {
         'output_tokens': len(ids),
         'first_token_ms': 1000 * (arrivals[0] - started),
@@ -104,7 +107,15 @@ def main():
     parser.add_argument('--reference-kernels',action='store_true',help='Disable repacking and flash attention on both paths for a controlled CPU comparison')
     parser.add_argument('--profile-runs',type=int,default=0,help='Warm streaming requests after first request for each route (0 disables profiling; requires psutil)')
     parser.add_argument('--tokens',type=int,default=32,help='Maximum generated tokens per request (1–128)')
+    parser.add_argument('--second-worker-port', type=int, help='Already approved worker forwarded to loopback. RSS only covers local processes.')
+    parser.add_argument('--test-worker-loss', action='store_true', help='Signal the test harness after the first token of a final request')
     args=parser.parse_args()
+    if args.second_worker_port and not args.profile_runs:
+        parser.error('Forwarded profiling requires at least one warm request')
+    if args.test_worker_loss and not args.second_worker_port:
+        parser.error('Worker loss testing needs an explicitly forwarded test worker')
+    if args.second_worker_port is not None and not 1024 <= args.second_worker_port <= 65535:
+        parser.error('Invalid forwarded worker port')
     if not 0 <= args.profile_runs <= 30 or not 1 <= args.tokens <= 128:
         parser.error('profile-runs must be 0–30 and tokens must be 1–128')
     if args.profile_runs and importlib.util.find_spec('psutil') is None:
@@ -158,7 +169,10 @@ def main():
             if args.profile_runs:
                 profile_ids[name], profiles[name] = profile_route(number, token, options, args.profile_runs,
                     route_start, ready, procs)
-            reply = request(number,'/completion',dict(options, return_tokens=True) if args.profile_runs else options)
+            verification = dict(options, return_tokens=True) if args.profile_runs else options
+            if args.second_worker_port:
+                verification = dict(verification, n_probs=3)
+            reply = request(number,'/completion',verification)
             if args.profile_runs and reply['tokens'] != profile_ids[name]:
                 raise ValueError('Streamed token IDs differ from non-streaming reference')
             return reply
@@ -168,8 +182,8 @@ def main():
         stop(proc)
         start = time.perf_counter()
         worker_processes = []
-        workers=[port(),port()]
-        for i,p in enumerate(workers):
+        workers=[port(),args.second_worker_port or port()]
+        for i,p in enumerate(workers[:1] if args.second_worker_port else workers):
             worker=launch('worker'+str(i),[str(binary/'ggml-rpc-server'),'-H','127.0.0.1','-p',str(p),'-t','2','-d','CPU'])
             worker_processes.append(worker)
             deadline=time.monotonic()+30
@@ -195,8 +209,19 @@ def main():
             'reference_kernels':args.reference_kernels,
             'measurement_scope':'Non-streaming CPU generation on one host; memory and streaming latency unmeasured'}
         if args.profile_runs:
-            if profile_ids['baseline'] != profile_ids['two_workers']:
-                raise ValueError('Token IDs differ between placements')
+            same_ids = profile_ids['baseline'] == profile_ids['two_workers']
+            result['identical_token_ids'] = same_ids
+            if not same_ids:
+                result['token_ids'] = profile_ids
+                if args.second_worker_port:
+                    for index, (local_id, mixed_id) in enumerate(zip(profile_ids['baseline'], profile_ids['two_workers'])):
+                        if local_id != mixed_id:
+                            result['first_disagreement'] = {'output_token_number': index + 1}
+                            for name, reply in (('baseline', baseline), ('two_workers', distributed)):
+                                candidates = reply['completion_probabilities'][index]['top_logprobs']
+                                result['first_disagreement'][name] = [
+                                    {'id': candidate['id'], 'logprob': candidate['logprob']} for candidate in candidates]
+                            break
             result['streaming'] = profiles
             host = {'system': platform.system(), 'kernel_release': platform.release(),
                     'architecture': platform.machine(), 'logical_cpus': os.cpu_count()}
@@ -215,10 +240,34 @@ def main():
             for name, data in profiles.items():
                 result[name]['first_token_ms'] = data['first_request']['first_token_ms']
                 result[name]['inter_token_ms'] = data['first_request']['inter_token_ms']
+        if args.second_worker_port:
+            result['forwarded_second_worker'] = True
+            result['measurement_scope'] = result['measurement_scope'].replace('One host, local route then two loopback workers',
+                'Local route then a local worker and an externally forwarded second worker')
+            result['measurement_scope'] += ' Summed RSS excludes the forwarded worker. Physical identity requires the transport receipt.'
+        if args.test_worker_loss:
+            marker = args.output / 'interrupt-test-worker'
+            if marker.exists():
+                raise ValueError('Worker loss proof needs a fresh output directory')
+            try:
+                stream_sample(number, token, dict(options, n_predict=128),
+                              on_first=lambda: marker.touch(exist_ok=False))
+            except (OSError, ValueError, http.client.HTTPException) as err:
+                if not marker.is_file():
+                    raise
+                result['worker_loss'] = {'first_token_seen': True, 'completed': False, 'error': type(err).__name__}
+            else:
+                raise ValueError('Interrupted generation unexpectedly completed')
         (args.output/'proof.json').write_text(json.dumps(result,indent=2));print(json.dumps(result))
-        if not identical or not placement:raise ValueError('Native output/placement check failed')
+        if not identical or not placement or result.get('identical_token_ids') is False:
+            raise ValueError('Native output/placement check failed; see proof.json')
     finally:
         for proc in reversed(processes):stop(proc)
         for stream in logs:stream.close()
         key.unlink(missing_ok=True)
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, terminate)
+    main()

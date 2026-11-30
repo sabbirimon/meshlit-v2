@@ -1,5 +1,5 @@
 MESHLIT — TERMS OF USE
-Version 2026-10-09.2 · Effective 9 October 2026
+Version 2026-11-30.1 · Effective 30 November 2026
 Maintainer: IMON · Project: https://github.com/sabbirimon/meshlit
 
 1. The software and this agreement

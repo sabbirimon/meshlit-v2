@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * Startup/stop belongs to the app host; this engine does not claim to implement
  * missing JNI layer APIs or replace SDK local inference. */
 class RpcPipelineEngine(private val port:Int,private val credential:String,private val modelPath:String,
-    override val engineTag:String="llama-rpc-layer",private val onStop:suspend()->Unit):InferenceEngine {
+    override val engineTag:String="llama-rpc-layer", private val loadedArtifactPath:String=modelPath, private val onStop:suspend()->Unit):InferenceEngine {
     @Volatile private var info:ModelInfo?=null
     private val client=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY)
         .connectTimeout(5,TimeUnit.SECONDS).readTimeout(120,TimeUnit.SECONDS)
@@ -35,11 +35,11 @@ class RpcPipelineEngine(private val port:Int,private val credential:String,priva
             val actualContext=properties["default_generation_settings"]?.jsonObject?.get("n_ctx")?.jsonPrimitive?.intOrNull
                 ?: error("Native runtime did not report context capacity")
             require(actualContext==request.contextSize) { "Native context differs from requested size ($actualContext versus ${request.contextSize})" }
-            val file=File(modelPath)
+            val file=File(loadedArtifactPath)
             val actualPath=properties["model_path"]?.jsonPrimitive?.contentOrNull ?: error("Native model path is missing")
             require(File(actualPath).canonicalFile==file.canonicalFile) { "Native runtime loaded another model" }
             val quant=com.meshlit.core.inference.models.GgufMetadata.read(file).quantization ?: "Unknown"
-            val loaded=ModelInfo(file.absolutePath,file.nameWithoutExtension,actualContext,0,quant,0,file.length(),System.currentTimeMillis())
+            val loaded=ModelInfo(modelPath,File(modelPath).nameWithoutExtension,actualContext,0,quant,0,file.length(),System.currentTimeMillis())
             info=loaded;MeshlitResult.Success(loaded)
         } catch(e:CancellationException){throw e}
         catch(e:Exception){info=null;MeshlitResult.Failure(MeshlitError.Native("pipeline.load:${e.message}",e))}

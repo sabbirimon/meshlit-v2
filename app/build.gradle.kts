@@ -86,6 +86,7 @@ android {
             // the v1 flavor is the no-op suffix so it falls back to
             // the classic `com.meshlit(.debug)` package.
             applicationIdSuffix = ""
+            providers.gradleProperty("meshlit.v1TestApplicationId").orNull?.let { testApplicationId = it }
             versionNameSuffix = "-v1"
             buildConfigField("boolean", "USE_NEW_UI", "false")
             resValue("string", "app_name", "Meshlit")

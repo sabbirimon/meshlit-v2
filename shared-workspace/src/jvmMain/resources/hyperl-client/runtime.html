@@ -10,7 +10,7 @@ output,pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}label{displ
 </style>
 <h1>HyperL runtime</h1><p>Install a signed portable CPU runtime for this Meshlit client. Install or update contacts the public HyperL binary channel. Your program and inputs run locally.</p>
 <output id="installed" aria-live="polite">Reading installed runtime…</output>
-<button id="update">Install or update</button><button id="rollback" disabled>Roll back</button>
+<button id="update" disabled>Install or update</button><button id="rollback" disabled>Roll back</button>
 <details><summary>Installed runtime licences and notices</summary><pre id="notices"></pre></details>
 <h2>Run a vector program</h2>
 <label for="program">HyperL program</label><textarea id="program" rows="6" maxlength="65536">{"format":"hyperl/1","inputs":["x","w"],"instructions":[{"output":"p","operation":"multiply","inputs":["x","w"]},{"output":"y","operation":"relu","inputs":["p"]}],"output":"y"}</textarea>
@@ -20,6 +20,8 @@ output,pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}label{displ
 'use strict';
 const channel = 'https://raw.githubusercontent.com/sabbirimon/hyperl-releases/main/';
 const publicKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAIfUkQ/9/UR6jEIioBkjBpumplcsBwxSYaAwQsiJAjHSxcbYiKwt4bH3EsNURiLsb/XYz9rTfE7R5agBLkuO8Q==';
+// Ship the successor public key in a client update before switching the publisher.
+const signingKeys = [{spki: publicKey, first: 1, last: Number.MAX_SAFE_INTEGER}];
 const $ = id => document.getElementById(id);
 const unbase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 let db, busy = false, stopped = false, pendingWorker;
@@ -28,10 +30,18 @@ const empty = () => ({epoch:0, highest:0, active:null, previous:null});
 async function verifyEnvelope(envelope) {
     const payload = unbase64(envelope.payload);
     const algorithm = {name:'ECDSA',namedCurve:'P-256'};
-    const key = await crypto.subtle.importKey('spki', unbase64(publicKey), algorithm, false, ['verify']);
-    if (!await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, key, unbase64(envelope.signature), payload))
-        throw Error('Publisher signature check failed.');
+    const signature = unbase64(envelope.signature);
     const m = JSON.parse(new TextDecoder().decode(payload));
+    let valid = false;
+    for (const entry of signingKeys) {
+        if (m.sequence < entry.first || m.sequence > entry.last) continue;
+        const key = await crypto.subtle.importKey('spki', unbase64(entry.spki), algorithm, false, ['verify']);
+        if (await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, key, signature, payload)) {
+            valid = true;
+            break;
+        }
+    }
+    if (!valid) throw Error('Publisher signature check failed.');
     if (m.format !== 'hyperl-portable/1' || m.abi !== 1 || !/^\d+\.\d+\.\d+$/.test(m.version) ||
         !Number.isSafeInteger(m.sequence) || m.sequence < 1 || !/^[0-9a-f]{64}$/.test(m.sha256) ||
         !/^[0-9a-f]{64}$/.test(m.noticesSha256) || !Number.isInteger(m.noticesBytes) || m.noticesBytes < 1 || m.noticesBytes > 524288 ||
@@ -214,11 +224,27 @@ $('update').disabled = true;
 $('update').onclick = () => action(update);
 $('rollback').onclick = () => action(rollback);
 $('stop').onclick = () => { stopped = true; pendingWorker?.(); };
-$('run').onclick = () => action(async () => {
+async function runInstalled(program, vectors) {
     const {active} = await state();
+    if (!active) throw Error('Install a portable runtime in the runtime manager.');
     const identity = await checkBytes(active);
-    const values = await execute(active.bytes, JSON.parse($('program').value), JSON.parse($('vectors').value));
+    const values = await execute(active.bytes, JSON.parse(program), JSON.parse(vectors));
     return 'Completed · '+identity.version+' · SHA-256 '+identity.sha256+'\n'+JSON.stringify(Array.from(values.slice(0,128)))+(values.length>128 ? ' (first 128 of '+values.length+')' : '');
-},true);
-openStore().then(async store => {db=store;await render();}).catch(err => {$('installed').textContent='Local runtime storage unavailable: '+err.message;});
+}
+$('run').onclick = () => action(() => runInstalled($('program').value, $('vectors').value), true);
+const storeReady = openStore().then(async store => {db=store;await render();});
+async function runWorkbench(program, vectors, budgetBytes) {
+    try {
+        await storeReady;
+        if (busy) throw Error('Portable runtime is busy.');
+        if (typeof program !== 'string' || typeof vectors !== 'string' ||
+            program.length > 65536 || vectors.length > 65536) throw Error('Workbench editor limit exceeded.');
+        if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 16777216) throw Error('Portable ABI 1 requires a 16 MiB linear memory budget.');
+        busy = true;
+        stopped = false;
+        try { HyperLWorkbench.complete(await runInstalled(program, vectors)); }
+        finally { busy = false; }
+    } catch (err) { HyperLWorkbench.complete('Failed · ' + String(err.message || err)); }
+}
+storeReady.catch(err => {$('installed').textContent='Local runtime storage unavailable: '+err.message;});
 </script></html>

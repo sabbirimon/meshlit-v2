@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "90b9af936cf4d9663ebfb63633435c7029a914f80d1190e8767e8235a32be4e9"
+      "sha256": "2704d7342347c614a4b4344576ef041e69754e065b14d425f8b828a528f12cc0"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -139,7 +139,7 @@
     },
     {
       "path": "companions/pipeline/README.md",
-      "sha256": "b0b17cf71ac4839ed4d362ff5b270d9338ea3ccef331af8f106d52b4e84f8a0a"
+      "sha256": "d53f512886ee36c98eebdc4713e5953219ea4e15ce816a2b030bd379074f31b7"
     },
     {
       "path": "companions/search/README.md",
@@ -315,7 +315,7 @@
     },
     {
       "path": "docs/PRIVACY_POLICY.md",
-      "sha256": "d4fca4e8be862d05bebd9d2eb8276ac858906e5de5a801f5c8f8147a7a6deee4"
+      "sha256": "c6ff2e52835337797fea822b85a8c581eba64d2b70f60fd4669c4978f4c2458a"
     },
     {
       "path": "docs/RELEASE_EVIDENCE.md",
@@ -363,7 +363,7 @@
     },
     {
       "path": "docs/TERMS_OF_USE.md",
-      "sha256": "e35019b9dcaeb9aa0f2f681c4e07373fe66db40d8ca4d06f17721d7a558ba24c"
+      "sha256": "df175bb5d9f2755b6fe77a6c5425368c0058be00f74ddac58339eda14d5daca2"
     },
     {
       "path": "docs/UI_REFERENCE_REDESIGN.md",
@@ -407,7 +407,7 @@
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
-      "sha256": "16fe598271f49d3e83e29cd3b9dec9cd43cde141a580b4669f64dc1362e5dead"
+      "sha256": "25fcebe5ab8a908519388a1319fe7870cde71fd10ef89e7d895345dfa3be90c8"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",

@@ -1,5 +1,5 @@
 MESHLIT — PRIVACY POLICY
-Version 2026-10-09.2 · Effective 9 October 2026
+Version 2026-11-30.1 · Effective 30 November 2026
 Maintainer: IMON · Project: https://github.com/sabbirimon/meshlit
 
 1. Scope and first use
@@ -41,7 +41,7 @@ Audit collection is off by default. If enabled, a bounded encrypted local journa
 The collector mode sends sanitized OTLP/HTTP traces and metrics to your saved endpoint using your encrypted, endpoint-bound headers. Resource data includes a local pseudonymous installation ID and service name. Grafana/collector service terms apply. The maintainer does not operate a default audit ingestion endpoint. Local JSONL/CSV exports go to the destination you select and are your responsibility. Disabling collection stops new scheduled collection; an in-progress batch may finish. Delete saved history separately in Audit and telemetry.
 
 7. Third-party model SDK limitation
-The current RunAnywhere development SDK has been observed attempting to contact its development telemetry endpoint during actual generation. The observed attempt failed DNS resolution; that is not proof of an effective opt-out or of the payload it would transmit. SDK development mode must not be treated as a telemetry opt-out. Meshlit's optional audit toggle does not control the SDK's own behavior. An upstream opt-out/data-flow review remains required before Play/public production release. Do not assume that all runtime paths are completely offline merely because local weights are selected.
+During local generation on the distributed Android Studio preview (app version 2.0.48), the model SDK requested dev.runanywhere.local on a Galaxy A20s and an Android 14 emulator. The phone logged two telemetry POST attempts to /api/v2/sdk/telemetry/llm. DNS resolution failed. The audit could not establish the payload or successful delivery. SDK development mode must not be treated as a telemetry opt-out. Meshlit's optional audit toggle does not control the SDK's own behavior. An upstream opt-out/data-flow review remains required before Play/public production release. Do not assume that all runtime paths are completely offline merely because local weights are selected.
 
 8. Logs, exports and security
 Ordinary diagnostic logs are distinct from redacted audit records and may contain URLs, errors or operational details. Review logs, screenshots, chat/file exports and browser/SSH output before sharing. Use platform screen locks, current OS updates, scoped credentials and trusted networks. Software security cannot be guaranteed. Meshlit does not intentionally sell personal data or include advertising code; third-party SDK and hosted-service behavior still requires review. No hosted account or network-capture proof is implied by a build or loopback test.

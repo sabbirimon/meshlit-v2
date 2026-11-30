@@ -48,11 +48,24 @@ import java.io.File
     val idle=running?.isActive!=true
     val allowed=enabled && idle && !policy.emergencyStopped && (com.meshlit.core.common.control.ManagedFeature.HYPERL !in policy.disabled)
     var showManager by remember { mutableStateOf(false) }
+    var portableRecipe by remember { mutableStateOf<PortableRecipe?>(null) }
+    if (portableRecipe != null && allowed) {
+        PortableHyperLPanel(control.gate, portableRecipe, result = { message ->
+            output = message
+            portableRecipe = null
+        }) { output = "Stopped."; portableRecipe = null }
+        return
+    }
     if (showManager && allowed) {
         PortableHyperLPanel(control.gate) { showManager = false }
         return
     }
-    LaunchedEffect(allowed) { if (!allowed) showManager = false }
+    LaunchedEffect(allowed) {
+        if (!allowed) {
+            showManager = false
+            if (portableRecipe != null) { portableRecipe = null; output = "Stopped." }
+        }
+    }
     val nativeAllowed = allowed && com.meshlit.BuildConfig.BUNDLED_HYPERL
     fun start(work:suspend()->String){
         if(!enabled || !idle)return
@@ -83,7 +96,7 @@ import java.io.File
             if(com.meshlit.core.common.control.ManagedFeature.HYPERL in policy.disabled)item{Text("HyperL is disabled in Operations.",color=MaterialTheme.colorScheme.error)}
             item { OutlinedButton(onClick = { showManager = true }, enabled = allowed) { Text("Manage downloadable HyperL runtime") } }
             item{Text("1 · CPU workspace",style=MaterialTheme.typography.titleLarge)
-                Text(if (com.meshlit.BuildConfig.BUNDLED_HYPERL) "Native C99" else "Download-only build. Use the runtime manager to install and run HyperL.",Modifier.testTag("hyperl-native"))}
+                Text(if (com.meshlit.BuildConfig.BUNDLED_HYPERL) "Native C99" else "Download-only build. Install HyperL once, then run a recipe here.",Modifier.testTag("hyperl-native"))}
             item{Box{OutlinedButton(onClick={menu=true},enabled=idle,modifier=Modifier.testTag("hyperl-recipe")){Text(HyperLLibrary.recipe(selected).title)}
                 DropdownMenu(menu,{menu=false}){HyperLLibrary.ids.forEach{id->DropdownMenuItem(text={Text(HyperLLibrary.recipe(id).title)},onClick={
                     selected=id;val r=HyperLLibrary.recipe(id);program=HyperLCodec.json.encodeToString(r.program);inputs=HyperLCodec.json.encodeToString(r.example);menu=false
@@ -92,7 +105,12 @@ import java.io.File
             item{OutlinedTextField(inputs,{if(it.length<=65536)inputs=it},Modifier.fillMaxWidth().testTag("hyperl-inputs"),label={Text("Input vectors JSON")},minLines=3,maxLines=8,enabled=idle)}
             item{OutlinedTextField(budget,{if(it.length<=4)budget=it},modifier=Modifier.testTag("hyperl-budget"),label={Text("Array budget · MiB (1–1024)")},singleLine=true,enabled=idle)}
             item{FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedButton(enabled=allowed,onClick={start{withContext(Dispatchers.Default){val p=controller.plan(program,inputs,budget.toLong()*1024*1024);"Native C99 · valid graph · estimated ${p.estimatedBytes} bytes · available ${p.headroomBytes} · admitted ${p.admitted}. Native mode includes JNI snapshots; admission is checked again before execution."}}}){Text("Validate")}
+                OutlinedButton(enabled=nativeAllowed,onClick={start{withContext(Dispatchers.Default){val p=controller.plan(program,inputs,budget.toLong()*1024*1024);"Native C99 · valid graph · estimated ${p.estimatedBytes} bytes · available ${p.headroomBytes} · admitted ${p.admitted}. Native mode includes JNI snapshots; admission is checked again before execution."}}}){Text("Validate")}
+                Button(enabled=allowed,onClick={
+                    val mib = budget.toLongOrNull()
+                    if (mib == null || mib !in 1L..1024L) output = "Choose a budget from 1 to 1024 MiB."
+                    else portableRecipe = PortableRecipe(program, inputs, mib * 1024 * 1024)
+                }){Text("Run installed HyperL")}
                 Button(enabled=nativeAllowed,onClick={start{val r=controller.execute(program,inputs,budget.toLong()*1024*1024)
                     "Completed · ${r.backend} · ${r.values.size} outputs · ${r.plan.estimatedBytes} estimated bytes · ${"%.3f".format(r.wallMs)} ms total\n"+HyperLCodec.json.encodeToString(r.values.take(256))+if(r.values.size>256)"\nPreview limited to 256 values" else ""
                 }}){Text("Run CPU")}
