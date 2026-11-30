@@ -19,7 +19,16 @@ On an Android 14 x86_64 emulator, five native workbench tests and the portable m
 
 Both Android debug flavors assembled with their JNI provider omitted. APK inspection verified the manager is present and neither the portable binary nor the HyperL JNI library is packaged in that configuration. Both debug lint tasks passed for this build. The host JNI suite passed all 19 tests. Ten cluster negotiation tests and a model replacement test passed. The desktop Compose module compiled, and the primary Studio VSIX was assembled with the manager.
 
-On this Intel host, native single-process generation and two local RPC workers produced the same 32-token output on a 491,400,032-byte model. Both worker buffers were populated. Readiness now waits for each actual loopback worker port before the placement trial. This receipt covers one host under concurrent build load. Cross-device latency, first-token latency and sustained throughput still require separate runs. [Numeric receipt](docs/architecture/evidence/cpu-layer-placement-2026-11-30.json)
+On this Intel host, native single-process generation and two local RPC workers produced the same 32-token output on a 491,400,032-byte model. Both worker buffers were populated. Readiness now waits for each actual loopback worker port before the placement trial. This receipt covers one host under concurrent build load. The streaming qualification below extends this earlier comparison. [Numeric receipt](docs/architecture/evidence/cpu-layer-placement-2026-11-30.json)
+
+The streaming run used the same model and reference kernels, a freshly started process per route, and five sequential warm requests per route on an Intel Core i9-9880H running macOS 15.8.3. Every request matched the 64 reference token IDs and both worker buffers were populated. [Recorded samples, settings and executable hashes](docs/architecture/evidence/cpu-streaming-placement-2026-11-30.json) · [Reproduction command](companions/pipeline/README.md#measure-host-streaming-placement)
+
+| One-host CPU route | Startup to first token | Median warm first token | Warm output tokens/s | Sampled peak summed RSS |
+| --- | ---: | ---: | ---: | ---: |
+| Local | 1.15 s | 65.3 ms | 28.2 | 532 MiB |
+| Two loopback workers | 2.54 s | 83.8 ms | 24.2 | 560 MiB |
+
+Both routes used two threads per native process and the local route ran first. Model hashing can warm the file cache. The memory sampler ran during generation and shared pages can be counted twice. Repeat on physical peers with the intended model and network before changing automatic placement.
 
 ## Release and use
 

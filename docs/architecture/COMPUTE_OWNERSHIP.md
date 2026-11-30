@@ -41,3 +41,5 @@ The first milestone uses the Android weighted ReLU recipe. Acceptance requires a
 
 
 The November implementation also stages a digest-verified host worker, carries measurement age to the coordinator and binds local checkpoints to the bytes loaded in a private model session. Pairing a host records its binary digest. Replacing that binary requires reviewing and pairing it again. The build tracker distinguishes loopback evidence, Android emulation and outstanding physical-device tests.
+
+A one-host streaming comparison now checks exact generated token IDs and worker buffer placement while measuring startup, first token, warm throughput and process memory. Physical peer latency, thermal behavior and larger-model capacity remain open. [Build results](../../BUILD_PROGRESS.md#build-receipts)

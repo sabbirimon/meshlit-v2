@@ -1,7 +1,100 @@
 #!/usr/bin/env python3
 """Repeat real CPU-vs-two-RPC-worker generation on one host. Not a phone/oversized proof."""
 import argparse, hashlib, json, os, signal, socket, subprocess, time, urllib.request, uuid
+import importlib.util
+import platform
 from pathlib import Path
+from statistics import median
+from threading import Event, Thread
+from tempfile import NamedTemporaryFile
+
+
+def stream_sample(number, token, options, route_start=None):
+    payload = dict(options, stream=True, return_tokens=True)
+    req = urllib.request.Request(
+        f'http://127.0.0.1:{number}/completion',
+        data=json.dumps(payload).encode(),
+        headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+    )
+    started = time.perf_counter()
+    ids, arrivals = [], []
+    received = 0
+    with urllib.request.urlopen(req, timeout=30) as response:
+        while True:
+            line = response.readline(65537)
+            arrived = time.perf_counter()
+            received += len(line)
+            if not line or len(line) > 65536 or received > 1024 * 1024 or arrived - started > 120:
+                raise ValueError('Missing completion or streaming response exceeded bounds')
+            if not line.startswith(b'data:'):
+                continue
+            event = json.loads(line[5:])
+            if event.get('stop') is True:
+                if not ids or event.get('tokens_predicted') != len(ids):
+                    raise ValueError('Stream count differs from the terminal generation count')
+                break
+            batch = event['tokens']
+            if len(batch) != 1 or type(batch[0]) is not int or len(ids) >= options['n_predict']:
+                raise ValueError('Expected one observed token ID per generation event')
+            ids.extend(batch)
+            arrivals.append(arrived)
+    sample = {
+        'output_tokens': len(ids),
+        'first_token_ms': 1000 * (arrivals[0] - started),
+        'request_ms': 1000 * (arrived - started),
+        'inter_token_ms': [1000 * (b - a) for a, b in zip(arrivals, arrivals[1:])],
+        'generation_timings': event['timings'],
+    }
+    if route_start is not None:
+        sample['route_start_to_first_token_ms'] = 1000 * (arrivals[0] - route_start)
+    return ids, sample
+
+
+def profile_route(number, token, options, warm_runs, route_start, ready, processes):
+    import psutil
+    monitored = [psutil.Process(p.pid) for p in processes]
+    peak = 0
+    finished = Event()
+    errors = []
+
+    def sample_memory():
+        nonlocal peak
+        try:
+            while True:
+                peak = max(peak, sum(proc.memory_info().rss for proc in monitored))
+                if finished.wait(.05):
+                    return
+        except psutil.Error as error:
+            errors.append(error)
+
+    monitor = Thread(target=sample_memory)
+    monitor.start()
+    try:
+        ids, cold = stream_sample(number, token, options, route_start)
+        warm = []
+        start = time.perf_counter()
+        for _ in range(warm_runs):
+            repeated, measurement = stream_sample(number, token, options)
+            if repeated != ids:
+                raise ValueError('Token IDs changed between identical requests')
+            warm.append(measurement)
+        elapsed = time.perf_counter() - start
+    finally:
+        finished.set()
+        monitor.join()
+    if errors:
+        raise RuntimeError('Unable to measure process RSS') from errors[0]
+    return ids, {
+        'route_start_to_ready_ms': 1000 * (ready - route_start),
+        'first_request': cold,
+        'warm_requests': warm,
+        'warm_median_first_token_ms': median(row['first_token_ms'] for row in warm),
+        'warm_tokens_per_second': sum(row['output_tokens'] for row in warm) / elapsed,
+        'sampled_peak_sum_rss_bytes': peak,
+        'rss_sample_interval_ms': 50,
+        'token_ids_sha256': hashlib.sha256(json.dumps(ids, separators=(',', ':')).encode()).hexdigest(),
+    }
+
 
 def port():
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));return sock.getsockname()[1]
@@ -9,7 +102,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--model',type=Path,required=True);parser.add_argument('--sha256',required=True);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--binary-dir',type=Path,help='Existing reviewed host build; no download or rebuild')
     parser.add_argument('--reference-kernels',action='store_true',help='Disable repacking and flash attention on both paths for a controlled CPU comparison')
+    parser.add_argument('--profile-runs',type=int,default=0,help='Warm streaming requests after first request for each route (0 disables profiling; requires psutil)')
+    parser.add_argument('--tokens',type=int,default=32,help='Maximum generated tokens per request (1–128)')
     args=parser.parse_args()
+    if not 0 <= args.profile_runs <= 30 or not 1 <= args.tokens <= 128:
+        parser.error('profile-runs must be 0–30 and tokens must be 1–128')
+    if args.profile_runs and importlib.util.find_spec('psutil') is None:
+        parser.error('Profiling requires psutil in the Python environment running this script')
     root=Path(__file__).resolve().parents[1];binary=(args.binary_dir or root/'build/pipeline-host/bin').resolve();model=args.model.resolve()
     def sha256(path):
         digest=hashlib.sha256()
@@ -21,7 +120,9 @@ def main():
     digest=sha256(model)
     if digest!=args.sha256:raise ValueError('Model digest mismatch')
     args.output.mkdir(parents=True,exist_ok=True);processes=[];logs=[];token=uuid.uuid4().hex+uuid.uuid4().hex
-    key=args.output/'temporary-api-key';key.write_text(token);os.chmod(key,0o600)
+    with NamedTemporaryFile('w',dir=args.output,prefix='temporary-api-key-',delete=False) as handle:
+        handle.write(token)
+        key=Path(handle.name)
     def launch(name,argv):
         stream=(args.output/(name+'.log')).open('w');logs.append(stream)
         proc=subprocess.Popen(argv,stdout=stream,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,start_new_session=True);processes.append(proc);return proc
@@ -49,11 +150,28 @@ def main():
             try:proc.wait(timeout=5)
             except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);proc.wait()
     try:
-        options={'prompt':'Once upon a time','seed':42,'temperature':0,'n_predict':32,'stream':False,'cache_prompt':False}
-        number,proc=server('baseline');baseline=request(number,'/completion',options);stop(proc)
+        options={'prompt':'Once upon a time','seed':42,'temperature':0,'n_predict':args.tokens,'stream':False,'cache_prompt':False}
+        profiles = {}
+        profile_ids = {}
+        def measure(name, number, route_start, procs):
+            ready = time.perf_counter()
+            if args.profile_runs:
+                profile_ids[name], profiles[name] = profile_route(number, token, options, args.profile_runs,
+                    route_start, ready, procs)
+            reply = request(number,'/completion',dict(options, return_tokens=True) if args.profile_runs else options)
+            if args.profile_runs and reply['tokens'] != profile_ids[name]:
+                raise ValueError('Streamed token IDs differ from non-streaming reference')
+            return reply
+        start = time.perf_counter()
+        number,proc=server('baseline')
+        baseline=measure('baseline',number,start,[proc])
+        stop(proc)
+        start = time.perf_counter()
+        worker_processes = []
         workers=[port(),port()]
         for i,p in enumerate(workers):
             worker=launch('worker'+str(i),[str(binary/'ggml-rpc-server'),'-H','127.0.0.1','-p',str(p),'-t','2','-d','CPU'])
+            worker_processes.append(worker)
             deadline=time.monotonic()+30
             while worker.poll() is None:
                 try:
@@ -62,7 +180,8 @@ def main():
                     if time.monotonic()>=deadline: raise TimeoutError('Native worker readiness deadline')
                     time.sleep(.1)
             else: raise RuntimeError('Native worker exited before readiness')
-        number,proc=server('distributed',','.join('127.0.0.1:'+str(p) for p in workers));distributed=request(number,'/completion',options)
+        number,proc=server('distributed',','.join('127.0.0.1:'+str(p) for p in workers))
+        distributed=measure('two_workers',number,start,[proc,*worker_processes])
         logs[-1].flush();text=(args.output/'distributed.log').read_text()
         identical=baseline['content']==distributed['content'];placement=all(('assigned to device RPC'+str(i)) in text and ('127.0.0.1:'+str(workers[i])+'] model buffer size') in text for i in range(2))
         for name,value in [('baseline-response',baseline),('distributed-response',distributed)]:(args.output/(name+'.json')).write_text(json.dumps(value,indent=2))
@@ -75,6 +194,27 @@ def main():
             'baseline':measurements(baseline),'two_workers':measurements(distributed),
             'reference_kernels':args.reference_kernels,
             'measurement_scope':'Non-streaming CPU generation on one host; memory and streaming latency unmeasured'}
+        if args.profile_runs:
+            if profile_ids['baseline'] != profile_ids['two_workers']:
+                raise ValueError('Token IDs differ between placements')
+            result['streaming'] = profiles
+            host = {'system': platform.system(), 'kernel_release': platform.release(),
+                    'architecture': platform.machine(), 'logical_cpus': os.cpu_count()}
+            if host['system'] == 'Darwin':
+                host['os_version'] = subprocess.check_output(
+                    ['sw_vers', '-productVersion'], text=True,
+                    env={**os.environ, 'SYSTEM_VERSION_COMPAT': '0'}).strip()
+                host['cpu'] = subprocess.check_output(['sysctl', '-n', 'machdep.cpu.brand_string'], text=True).strip()
+            result['host'] = host
+            result['generation_options'] = options
+            result['requested_tokens'] = args.tokens
+            result['warm_requests_per_route'] = args.profile_runs
+            result['measurement_scope'] = ('One host, local route then two loopback workers, two threads per native process. '
+                'Startup includes worker readiness for split placement. Model file cache can be warm. '
+                'Token arrival uses the client clock. Sampled summed RSS covers requests and may count shared pages twice.')
+            for name, data in profiles.items():
+                result[name]['first_token_ms'] = data['first_request']['first_token_ms']
+                result[name]['inter_token_ms'] = data['first_request']['inter_token_ms']
         (args.output/'proof.json').write_text(json.dumps(result,indent=2));print(json.dumps(result))
         if not identical or not placement:raise ValueError('Native output/placement check failed')
     finally:

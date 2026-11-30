@@ -45,3 +45,23 @@ Pass the executable to `scripts/prove-layer-rpc.py --goose-planner PATH --blocks
 On an Intel Mac, the Goose and Kotlin allocators agreed on 52 deterministic inputs covering ties, heterogeneous capacities, 64 workers and 28 rejected cases. The Goose planner placed Qwen2.5 0.5B weights with a 14/10 split across two CPU RPC processes and matched all 32 output tokens from the single-process baseline. Both workers ran on the same host.
 
 The host build writes a worker manifest alongside the executable. Move the two together when installing. The launcher checks the reviewed source revision, host ABI and SHA-256, then runs a private snapshot. Each new pairing records the digest supplied by the host. After a host binary upgrade, review its new build receipt and pair it again. An existing host pairing needs a fresh approval before placement if its stored record lacks the digest. Workers send the age of their memory reading with the capability offer.
+
+### Measure host streaming placement
+
+Use the existing native binaries and a Python environment with `psutil` installed.
+From the repository root, run the same model locally and across two loopback CPU workers.
+
+```sh
+python3 scripts/verify-pipeline-host.py \
+  --model app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --sha256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db \
+  --reference-kernels --tokens 64 --profile-runs 5 \
+  --output build/streaming-comparison
+```
+
+Read `proof.json` for measured startup through the first token, warm request-to-first-token
+times and throughput across sequential warm requests. The harness checks every token ID
+against the non-streaming response and checks that both workers received model buffers.
+It samples the sum of process RSS every 50 ms during generation. Shared pages can count
+more than once. The model is hashed before startup, so the OS file cache can be warm.
+Repeat across physical devices before using these timings for placement decisions.
