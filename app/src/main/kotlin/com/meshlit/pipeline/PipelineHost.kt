@@ -246,7 +246,20 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             val threads=com.meshlit.models.AccelerationPreferences(context).effectiveThreads()
             worker=launch("worker",listOf("-H","127.0.0.1","-p","$nativePort","--device","CPU","-t",threads.toString()))
             workerThreadHint=threads
-            delay(500);check(running(worker!!)){"Native worker exited"}
+            val process = checkNotNull(worker)
+            val ready = withTimeoutOrNull(8_000) {
+                while (true) {
+                    check(running(process)) { "Native worker exited during startup" }
+                    try {
+                        probeNativeWorker(nativePort)
+                        break
+                    } catch (_: java.net.ConnectException) {
+                        delay(100)
+                    }
+                }
+                true
+            }
+            check(ready == true && running(process)) { "Native worker did not become ready" }
             val internetAllowed=workerInternetAllowed()
             workerTunnel=RpcTunnel.server(certificate().first,publicPort,nativePort,pairingToken(),::log,
                 capabilities={Json.encodeToString(offer())},
@@ -255,10 +268,15 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                 authenticateBeforeNetworkCheck=internetAllowed)
             workerStartedAtMs=System.currentTimeMillis()
             _status.update{it.copy(worker=true)}
-            val process=worker!!
             scope.launch(Dispatchers.IO) {
                 process.waitFor()
-                if(worker===process) {workerTunnel?.close();worker=null;workerStartedAtMs=null;workerThreadHint=null;_status.update{it.copy(worker=false,error="Native worker stopped")}}
+                lock.withLock {
+                    if (worker === process) {
+                        stopWorkerInternal()
+                        _status.update { it.copy(error = "Native worker stopped") }
+                        stopServiceIfIdle()
+                    }
+                }
             }
         } catch(cancelled:CancellationException) {stopWorkerInternal();throw cancelled}
         catch(e:Exception) {stopWorkerInternal();_status.update{it.copy(error=e.message)};throw e}
@@ -271,7 +289,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         val memory=ActivityManager.MemoryInfo().also{context.getSystemService(ActivityManager::class.java).getMemoryInfo(it)}
         val id=credentials.get("node-id") ?: java.util.UUID.randomUUID().toString().also{credentials.put("node-id",it)}
         return NodeOffer(id,Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",memory.availMem,context.filesDir.usableSpace,
-            ClusterNegotiation.REVISION,workerAllowed=worker!=null,
+            ClusterNegotiation.REVISION,workerAllowed=workerStartedAtMs!=null,
             thermalStatus=if(Build.VERSION.SDK_INT>=29) context.getSystemService(PowerManager::class.java).currentThermalStatus else 0,
             deviceClass=if(context.resources.configuration.smallestScreenWidthDp>=600) "tablet" else "phone",
             backend="CPU",cpuThreads=workerThreadHint ?: com.meshlit.models.AccelerationPreferences(context).effectiveThreads(),workerStartedAtMs=workerStartedAtMs,

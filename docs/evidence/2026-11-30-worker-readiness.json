@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-30",
+  "variant": "meshlitV2Debug",
+  "application": "com.meshlit.v2.debug",
+  "apk_sha256": "6a1b64f967130bbba0a1632338404c14b5e5cea53a37e7fc9ca3f985c8765929",
+  "test_apk_sha256": "ca3ace2c1567bf92136a5bd60e3e614773c6a59d7e38bc8a0c8c4c744ac1c1d1",
+  "worker_sha256": "e2b524f0ba7aed5d991c678f78810092a6a5a8182644d1ec1b41b754ad21562e",
+  "test": "com.meshlit.pipeline.WorkerReadinessDeviceTest",
+  "devices": [
+    {
+      "model": "A202SH",
+      "android": "14",
+      "abi": "arm64-v8a",
+      "instrumentation": [
+        "com.meshlit.pipeline.WorkerReadinessDeviceTest:.",
+        "",
+        "Time: 0.323",
+        "",
+        "OK (1 test)"
+      ]
+    },
+    {
+      "model": "SM-A207F",
+      "android": "11",
+      "abi": "arm64-v8a",
+      "instrumentation": [
+        "com.meshlit.pipeline.WorkerReadinessDeviceTest:.",
+        "",
+        "Time: 0.822",
+        "",
+        "OK (1 test)"
+      ]
+    }
+  ],
+  "scope": "Installed Android worker startup through PipelineHost, local RPC v5.0 HELLO and device count, readiness publication and operator stop. Each phone tested independently."
+}
