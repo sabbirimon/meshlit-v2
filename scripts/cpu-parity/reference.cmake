@@ -1,0 +1,28 @@
+# A qualification-only build of the pinned generic CPU kernels on both target ABIs.
+# The isolated build keeps the normal optimized Meshlit backend available.
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    function(meshlit_reference_cpu)
+        if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            message(FATAL_ERROR "The reference CPU profile requires Clang")
+        endif()
+        get_target_property(cpu_sources ggml-cpu SOURCES)
+        list(FILTER cpu_sources EXCLUDE REGEX "/arch/(arm|x86)/(quants.c|repack.cpp)$")
+        set_property(TARGET ggml-cpu PROPERTY SOURCES "${cpu_sources}")
+        target_compile_definitions(ggml-cpu PRIVATE GGML_CPU_GENERIC)
+        foreach(t ggml-base ggml-cpu)
+            target_compile_options(${t} PRIVATE -ffp-contract=off -fno-fast-math -fno-vectorize -fno-slp-vectorize
+                -U__ARM_NEON -U__ARM_NEON__ -U__SSE2__ -U__SSE3__ -U__SSSE3__ -U__AVX__
+                -U__AVX2__ -U__F16C__ -U__FMA__)
+        endforeach()
+    endfunction()
+    if(MESHLIT_REFERENCE_CPU)
+        cmake_language(DEFER CALL meshlit_reference_cpu)
+    endif()
+    if(MESHLIT_BUILD_TRACE)
+        function(meshlit_trace_target)
+            add_executable(meshlit-cpu-trace "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/trace.cpp")
+            target_link_libraries(meshlit-cpu-trace PRIVATE llama ggml)
+        endfunction()
+        cmake_language(DEFER CALL meshlit_trace_target)
+    endif()
+endif()

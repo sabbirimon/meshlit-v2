@@ -1,4 +1,4 @@
-"""Run the Mac/host CPU comparator with one or two authorized ARM64 phone workers over USB."""
+"""Run the Mac/host CPU comparator with one or two authorized Android CPU workers over ADB."""
 import argparse
 from contextlib import ExitStack, contextmanager
 import hashlib
@@ -18,8 +18,9 @@ class Phone:
         self.model = self.adb('shell', 'getprop', 'ro.product.model')
         self.build = self.adb('shell', 'getprop', 'ro.build.fingerprint')
         self.abi = self.adb('shell', 'getprop', 'ro.product.cpu.abi')
-        if self.abi != 'arm64-v8a':
-            raise ValueError('An authorized ARM64 phone is required')
+        self.virtual = self.adb('shell', 'getprop', 'ro.kernel.qemu') == '1' or self.adb('shell', 'getprop', 'ro.boot.qemu') == '1'
+        if self.abi not in {'arm64-v8a', 'x86_64'}:
+            raise ValueError('The qualification supports arm64-v8a and x86_64')
         self.remote = '/data/local/tmp/meshlit-placement-' + uuid.uuid4().hex
         self.binary = self.remote + '/worker'
 
@@ -36,11 +37,14 @@ class Phone:
                 'temperatureTenthsC': reading('temperature'), 'levelPercent': reading('level')}
 
     def snapshot(self):
-        return {name: self.adb('shell', cmd) for name, cmd in {
+        commands = {
             'battery': 'dumpsys battery | grep -E "powered:|temperature:|level:|voltage:"',
             'thermalStatus': 'dumpsys thermalservice | grep -m1 "Thermal Status" || true',
             'memory': 'cat /proc/meminfo | grep -E "^(MemTotal|MemAvailable):"'
-        }.items()}
+        }
+        if self.virtual:
+            del commands['battery']
+        return {name: self.adb('shell', cmd) for name, cmd in commands.items()}
 
     def interrupt(self):
         self.adb('shell', f'pid=$(cat {self.remote}/pid); if [ "$(readlink /proc/$pid/exe)" = "{self.binary}" ]; then kill -TERM "$pid"; fi')
@@ -84,47 +88,65 @@ def main():
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--worker', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--first-worker', type=Path, help='Executable for the first Android worker when ABIs differ')
+    parser.add_argument('--binary-dir', type=Path, help='Matching host comparator executables')
+    parser.add_argument('--request-timeout', type=int, choices=range(10, 301), metavar='10..300', default=30)
     args = parser.parse_args()
+    if args.first_worker and not args.first_phone:
+        parser.error('--first-worker requires --first-phone')
     if args.first_phone and (not args.serial or args.first_phone == args.serial):
         parser.error('Specify two distinct authorized phone serials')
     phones = [Phone(serial) for serial in ([args.first_phone, args.serial] if args.first_phone else [args.serial])]
     args.output.mkdir(parents=True, exist_ok=False)
-    digest = hashlib.sha256(args.worker.read_bytes()).hexdigest()
+    sources = ([args.first_worker or args.worker, args.worker] if args.first_phone else [args.worker])
+    digests = []
+    for phone, source in zip(phones, sources):
+        with source.open('rb') as stream:
+            header = stream.read(20)
+        machine = {'arm64-v8a': 183, 'x86_64': 62}[phone.abi]
+        if header[:6] != b'\x7fELF\x02\x01' or int.from_bytes(header[18:20], 'little') != machine:
+            parser.error(f'{source.name} does not match {phone.model} ABI {phone.abi}')
+        digests.append(hashlib.sha256(source.read_bytes()).hexdigest())
     with ExitStack() as stack:
-        ports = [stack.enter_context(phone.worker(args.worker,digest,args.output/f'phone-worker-{i}.log'))
+        ports = [stack.enter_context(phone.worker(sources[i],digests[i],args.output/f'phone-worker-{i}.log'))
                  for i,phone in enumerate(phones)]
         before = [phone.snapshot() for phone in phones]
         command = [sys.executable,Path(__file__).with_name('verify-pipeline-host.py'),'--model',args.model,
                    '--sha256',args.sha256,'--reference-kernels','--tokens','16','--profile-runs','2',
-                   '--second-worker-port',ports[-1],'--test-worker-loss','--output',args.output]
+                   '--request-timeout',str(args.request_timeout),'--second-worker-port',ports[-1],'--test-worker-loss','--output',args.output]
+        if args.binary_dir:
+            command.extend(['--binary-dir', args.binary_dir])
         if len(ports) == 2:
             command.extend(['--first-worker-port',ports[0]])
         comparator = subprocess.Popen(command, stdout=subprocess.DEVNULL)
         try:
             samples = [[] for _ in phones]
             next_sample = 0
-            deadline = time.monotonic() + 400
+            deadline = time.monotonic() + max(400, 8 * args.request_timeout)
             while not (args.output/'interrupt-test-worker').exists():
                 if comparator.poll() is not None or time.monotonic() > deadline:
                     raise RuntimeError('Did not reach the interruption point in a live request')
                 if time.monotonic() >= next_sample:
                     for phone,history in zip(phones,samples):
-                        history.append(phone.battery())
+                        if not phone.virtual:
+                            history.append(phone.battery())
                     next_sample = time.monotonic() + 3
                 time.sleep(.05)
             phones[-1].interrupt()
-            code = comparator.wait(timeout=55)
+            code = comparator.wait(timeout=max(55, args.request_timeout + 25))
         finally:
             if comparator.poll() is None:
                 comparator.terminate()
                 comparator.wait(timeout=20)
         evidence = json.loads((args.output/'proof.json').read_text())
-        evidence.update(transport='ADB USB to temporary loopback CPU workers',physical_phone_proof=True,
-                        phoneWorkerSha256=digest, interruptedPhone=phones[-1].model,
-                        batteryScope='USB connected. Battery charge counters describe net battery flow. Instantaneous current is vendor-reported.')
-        evidence['phones'] = [dict(model=phone.model,abi=phone.abi,build=phone.build,before=initial,
+        evidence.update(transport='ADB to temporary loopback CPU workers',physical_phone_proof=all(not p.virtual for p in phones),
+                        includesVirtualWorker=any(p.virtual for p in phones), interruptedPhone=phones[-1].model,
+                        batteryScope='Only physical-device readings describe battery flow. Emulated battery values are excluded.')
+        if len(set(digests)) == 1:
+            evidence['phoneWorkerSha256'] = digests[0]
+        evidence['phones'] = [dict(model=phone.model,abi=phone.abi,virtual=phone.virtual,workerSha256=digest,build=phone.build,before=initial,
                                    after=phone.snapshot(),batterySamples=history)
-                              for phone,initial,history in zip(phones,before,samples)]
+                              for phone,initial,history,digest in zip(phones,before,samples,digests)]
         (args.output/'phone.json').write_text(json.dumps(evidence,indent=2)+'\n')
         print([p.model for p in phones], evidence['identical_output'], evidence['two_remote_buffers'])
         return code

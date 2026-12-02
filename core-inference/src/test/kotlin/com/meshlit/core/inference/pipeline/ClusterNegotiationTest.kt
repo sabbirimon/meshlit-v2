@@ -11,6 +11,16 @@ class ClusterNegotiationTest {
         assertEquals(offer, offer.atReceipt(1000,6))
         assertThrows(IllegalArgumentException::class.java) { offer.copy(sampleAgeMs=-1).atReceipt(1000,6) }
     }
+    @Test fun referenceCoordinatorRequiresReferenceWorkersAndAcyclicRoutes() {
+        val master=node("master").copy(coordinatorAllowed=true, coordinatorModelSha256=hash, cpuProfile="ref-v1")
+        val worker=node("w1").copy(cpuProfile="ref-v1")
+        val second=node("w2").copy(cpuProfile="ref-v1",relayPath=listOf("relay"))
+        fun plan(peer:NodeOffer)=ClusterNegotiation.plan(listOf(master,worker,peer),hash,100000000,1000)
+        assertEquals(2,plan(second).workers.size)
+        for (bad in listOf(second.copy(cpuProfile="optimized"), second.copy(relayPath=listOf("master")), second.copy(relayPath=listOf("w2")))) {
+            assertThrows(IllegalArgumentException::class.java) { plan(bad) }
+        }
+    }
     @Test fun masterElectionIsDeterministicAndWeightsFollowMemory(){
         val a=node("a").copy(coordinatorAllowed=true,coordinatorModelSha256=hash)
         val b=node("b").copy(coordinatorAllowed=true,coordinatorModelSha256=hash)

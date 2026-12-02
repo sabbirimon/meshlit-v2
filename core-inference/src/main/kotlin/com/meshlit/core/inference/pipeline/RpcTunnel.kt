@@ -1,5 +1,6 @@
 package com.meshlit.core.inference.pipeline
 
+import com.meshlit.sdk.WorkerEndpoint
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -62,16 +63,49 @@ class RpcTunnel private constructor(
     }
     companion object {
         private const val MAGIC="MESHLIT_LAYER_RPC/1"
+        private const val JOB="MESHLIT_HYPERL_JOB/1"
         private const val CAPS="MESHLIT_LAYER_CAPS/1"
         private class CapabilityComplete: Exception()
         fun fingerprint(cert:X509Certificate):String=MessageDigest.getInstance("SHA-256").digest(cert.encoded)
             .joinToString(""){"%02x".format(it)}
         fun server(context:SSLContext, publicPort:Int, nativePort:Int,token:String,onError:(String)->Unit={},capabilities:()->String={"{}"},networkAllowed:(String)->Boolean={true},authenticateBeforeNetworkCheck:Boolean=false):RpcTunnel {
+            require(nativePort in 1024..65535 && publicPort != nativePort)
+            return listen(context, publicPort, token, onError, capabilities, networkAllowed, authenticateBeforeNetworkCheck) {
+                Socket().apply { connect(java.net.InetSocketAddress("127.0.0.1", nativePort), 5000) }
+            }
+        }
+
+        fun recipeWorker(context: SSLContext, publicPort: Int, nativePort: Int, token: String,
+                         capabilities: () -> String, networkAllowed: (String) -> Boolean,
+                         authenticateFirst: Boolean, onError: (String) -> Unit,
+                         job: (Socket) -> Unit): RpcTunnel {
+            require(nativePort in 1024..65535 && publicPort != nativePort)
+            return listen(context, publicPort, token, onError, capabilities, networkAllowed, authenticateFirst, job) {
+                Socket().apply { connect(java.net.InetSocketAddress("127.0.0.1",nativePort),5000) }
+            }
+        }
+
+        /** One operator-selected peer. Incoming clients cannot choose the onward address or key. */
+        fun relay(context: SSLContext, publicPort: Int, token: String, host: String, port: Int,
+                  fingerprint: String, downstreamToken: String, capabilities: () -> String,
+                  networkAllowed: (String) -> Boolean, onError: (String) -> Unit): RpcTunnel {
+            val downstream = WorkerEndpoint(host, port, fingerprint, downstreamToken)
+            validateToken(downstreamToken)
+            require(host.isNotBlank() && host.length <= 253 && port in 1024..65535)
+            return listen(context, publicPort, token, onError, capabilities, networkAllowed, false) {
+                capabilities() // Recheck the approved terminal identity before each forwarding connection.
+                downstream.openComputeSocket()
+            }
+        }
+
+        private fun listen(context: SSLContext, publicPort: Int, token: String, onError: (String) -> Unit,
+                           capabilities: () -> String, networkAllowed: (String) -> Boolean,
+                           authenticateBeforeNetworkCheck: Boolean, job: ((Socket) -> Unit)? = null, connect: () -> Socket): RpcTunnel {
             validateToken(token)
-            require(publicPort in 1024..65535 && nativePort in 1024..65535 && publicPort!=nativePort)
+            require(publicPort in 1024..65535)
             val listener=context.serverSocketFactory.createServerSocket(publicPort,4) as SSLServerSocket
             listener.enabledProtocols=listener.supportedProtocols.filter {it in setOf("TLSv1.2","TLSv1.3")}.toTypedArray()
-            return RpcTunnel(listener,connect={Socket().apply{connect(java.net.InetSocketAddress("127.0.0.1",nativePort),5000)}},
+            return RpcTunnel(listener,connect=connect,
                 authenticate={incoming ->
                     val remoteAddress=incoming.inetAddress.hostAddress ?: ""
                     // Opt-in WAN listeners authenticate before applying the paired
@@ -81,13 +115,17 @@ class RpcTunnel private constructor(
                     (incoming as SSLSocket).startHandshake()
                     val input=DataInputStream(incoming.inputStream)
                     val protocol=readBounded(input)
-                    require(protocol==MAGIC || protocol==CAPS) {"Protocol mismatch"}
+                    require(protocol==MAGIC || protocol==CAPS || (protocol==JOB && job!=null)) {"Protocol mismatch"}
                     require(MessageDigest.isEqual(readBounded(input).toByteArray(),token.toByteArray())) {"Peer authentication rejected"}
                     require(networkAllowed(remoteAddress)){"Network policy denied"}
                     DataOutputStream(incoming.outputStream).apply {
                         writeUTF("OK")
                         if(protocol==CAPS) {val body=capabilities();require(body.toByteArray().size<=16000);writeUTF(body)}
                         flush()
+                    }
+                    if (protocol==JOB) {
+                        requireNotNull(job)(incoming)
+                        throw CapabilityComplete()
                     }
                     if(protocol==CAPS) throw CapabilityComplete()
                 },onError=onError)
@@ -96,52 +134,14 @@ class RpcTunnel private constructor(
             require(host.isNotBlank() && host.length<=253 && host.none {it.isWhitespace()} && port in 1024..65535)
             require(certificateSha256.matches(Regex("[a-fA-F0-9]{64}"))) {"Approve the worker certificate fingerprint first"}
             validateToken(token)
-            val context=clientContext(certificateSha256)
+            val endpoint=WorkerEndpoint(host,port,certificateSha256,token)
             val listener=ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))
-            return RpcTunnel(listener,connect={
-                val remote=context.socketFactory.createSocket() as SSLSocket
-                try {
-                    remote.enabledProtocols=remote.supportedProtocols.filter{it in setOf("TLSv1.2","TLSv1.3")}.toTypedArray()
-                    remote.soTimeout=10000;remote.connect(java.net.InetSocketAddress(host,port),5000);remote.startHandshake()
-                    val output=DataOutputStream(remote.outputStream)
-                    output.writeUTF(MAGIC);output.writeUTF(token);output.flush()
-                    require(readBounded(DataInputStream(remote.inputStream))=="OK") {"Worker rejected pairing"}
-                    remote
-                } catch(e:Exception) {remote.close();throw e}
-            },authenticate={},onError=onError)
+            return RpcTunnel(listener, connect={endpoint.openComputeSocket()}, authenticate={}, onError=onError)
         }
-        private fun clientContext(certificateSha256:String):SSLContext {
-            require(certificateSha256.matches(Regex("[a-fA-F0-9]{64}")))
-            val trust=object:X509TrustManager {
-                override fun getAcceptedIssuers()=emptyArray<X509Certificate>()
-                override fun checkClientTrusted(chain:Array<out X509Certificate>?,authType:String?)=throw java.security.cert.CertificateException("Client certificates unused")
-                override fun checkServerTrusted(chain:Array<out X509Certificate>?,authType:String?) {
-                    val cert=chain?.firstOrNull() ?: throw java.security.cert.CertificateException("Missing worker certificate")
-                    cert.checkValidity()
-                    if(!MessageDigest.isEqual(fingerprint(cert).lowercase().toByteArray(),certificateSha256.lowercase().toByteArray()))
-                        throw java.security.cert.CertificateException("Worker certificate changed")
-                }
-            }
-            return SSLContext.getInstance("TLS").apply{init(null,arrayOf(trust),null)}
-        }
-        fun queryCapabilities(host:String,port:Int,certificateSha256:String,token:String):String {
-            validateToken(token)
-            require(host.isNotBlank() && host.length<=253 && port in 1024..65535)
-            val context=clientContext(certificateSha256)
-            (context.socketFactory.createSocket() as SSLSocket).use { remote ->
-                remote.soTimeout=10000
-                remote.enabledProtocols=remote.supportedProtocols.filter{it in setOf("TLSv1.2","TLSv1.3")}.toTypedArray()
-                remote.connect(java.net.InetSocketAddress(host,port),5000);remote.startHandshake()
-                DataOutputStream(remote.outputStream).apply{writeUTF(CAPS);writeUTF(token);flush()}
-                val input=DataInputStream(remote.inputStream)
-                require(readBounded(input)=="OK")
-                val size=input.readUnsignedShort();require(size in 2..16000)
-                val bytes=ByteArray(size);input.readFully(bytes)
-                // NodeOffer contains no non-ASCII user text; reject modified UTF ambiguity.
-                require(bytes.all{it.toInt() in 32..126})
-                return bytes.toString(Charsets.US_ASCII)
-            }
-        }
+
+        fun queryCapabilities(host:String,port:Int,certificateSha256:String,token:String):String =
+            WorkerEndpoint(host,port,certificateSha256,token).capabilities()
+
         private fun validateToken(token:String) {require(token.length in 32..128 && token.all {it.code in 33..126}) {"Invalid pairing token"}}
         private fun readBounded(input:DataInputStream):String {
             val size=input.readUnsignedShort();require(size in 1..256){"Invalid authentication frame"}

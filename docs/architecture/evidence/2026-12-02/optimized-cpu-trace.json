@@ -1,0 +1,234 @@
+{
+  "sampled_rows": 726,
+  "first_sampled_difference": {
+    "index": 3,
+    "name": "Qcur-0",
+    "operation": "MUL_MAT",
+    "values": 896,
+    "max_absolute_error": 2.384185791015625e-07,
+    "mean_absolute_error": 2.094150529176529e-08
+  },
+  "layer_outputs": [
+    {
+      "index": 30,
+      "name": "l_out-0",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.007923699915409088,
+      "mean_absolute_error": 0.0013626432893423563
+    },
+    {
+      "index": 60,
+      "name": "l_out-1",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.01485753059387207,
+      "mean_absolute_error": 0.0021545716278654125
+    },
+    {
+      "index": 90,
+      "name": "l_out-2",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.011774063110351562,
+      "mean_absolute_error": 0.002906913727981321
+    },
+    {
+      "index": 120,
+      "name": "l_out-3",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.029070377349853516,
+      "mean_absolute_error": 0.0038872190832210307
+    },
+    {
+      "index": 150,
+      "name": "l_out-4",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.033754825592041016,
+      "mean_absolute_error": 0.004556397987471428
+    },
+    {
+      "index": 180,
+      "name": "l_out-5",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.01712597906589508,
+      "mean_absolute_error": 0.004392190032376675
+    },
+    {
+      "index": 210,
+      "name": "l_out-6",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03873491287231445,
+      "mean_absolute_error": 0.005218638927284961
+    },
+    {
+      "index": 240,
+      "name": "l_out-7",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.027326911687850952,
+      "mean_absolute_error": 0.005783304722821673
+    },
+    {
+      "index": 270,
+      "name": "l_out-8",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.02928745746612549,
+      "mean_absolute_error": 0.006374864315148443
+    },
+    {
+      "index": 300,
+      "name": "l_out-9",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.034327685832977295,
+      "mean_absolute_error": 0.005920871830312535
+    },
+    {
+      "index": 330,
+      "name": "l_out-10",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03185790777206421,
+      "mean_absolute_error": 0.006336304766591638
+    },
+    {
+      "index": 360,
+      "name": "l_out-11",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03123721480369568,
+      "mean_absolute_error": 0.006422854787420614
+    },
+    {
+      "index": 390,
+      "name": "l_out-12",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03880500793457031,
+      "mean_absolute_error": 0.006419495027720197
+    },
+    {
+      "index": 420,
+      "name": "l_out-13",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03429520130157471,
+      "mean_absolute_error": 0.007332213153599046
+    },
+    {
+      "index": 450,
+      "name": "l_out-14",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.03352242708206177,
+      "mean_absolute_error": 0.008053615598328179
+    },
+    {
+      "index": 480,
+      "name": "l_out-15",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.041335225105285645,
+      "mean_absolute_error": 0.008730821648246742
+    },
+    {
+      "index": 510,
+      "name": "l_out-16",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.04883486032485962,
+      "mean_absolute_error": 0.009880932188285183
+    },
+    {
+      "index": 540,
+      "name": "l_out-17",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.05176281929016113,
+      "mean_absolute_error": 0.010931639957042145
+    },
+    {
+      "index": 570,
+      "name": "l_out-18",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.055872559547424316,
+      "mean_absolute_error": 0.012119420288529779
+    },
+    {
+      "index": 600,
+      "name": "l_out-19",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0625961422920227,
+      "mean_absolute_error": 0.013894949234132323
+    },
+    {
+      "index": 630,
+      "name": "l_out-20",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.07384514808654785,
+      "mean_absolute_error": 0.0163741320824816
+    },
+    {
+      "index": 660,
+      "name": "l_out-21",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.09082317352294922,
+      "mean_absolute_error": 0.0184263364914971
+    },
+    {
+      "index": 690,
+      "name": "l_out-22",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.10022866725921631,
+      "mean_absolute_error": 0.022053976643032262
+    },
+    {
+      "index": 722,
+      "name": "l_out-23",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.4977073669433594,
+      "mean_absolute_error": 0.02839194759560217
+    },
+    {
+      "index": 725,
+      "name": "result_output",
+      "operation": "MUL_MAT",
+      "values": 151936,
+      "max_absolute_error": 0.4203629493713379,
+      "mean_absolute_error": 0.06981041768569501
+    }
+  ],
+  "next_tokens": [
+    879,
+    13
+  ],
+  "host": "Intel Mac",
+  "worker": "AQUOS R7",
+  "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "tokens": [
+    12522,
+    5193,
+    264,
+    882,
+    11,
+    1052,
+    572,
+    264,
+    883,
+    6941,
+    3757
+  ],
+  "scope": "Final contiguous F32 row of each traced graph operation. Fixed 11-token prefill."
+}

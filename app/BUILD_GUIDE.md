@@ -1312,6 +1312,7 @@ Before moving to the next phase, confirm:
   time it's a new "control device" — cannot be scripted around.
 - **`dataSync`/`mediaProcessing` foreground services cap at 6h/24h** on
   Android 15+ targets. Design for restart, not indefinite runtime.
+- Approved Android workers can forward native model traffic to a paired destination over pinned TLS. See the [compute relay guide](../docs/architecture/COMPUTE_ROUTES.md) for setup and limits.
 - **No true multi-hop mesh routing in this build.** Single-hop peer
   discovery plus an encrypted tunnel (Tailscale/WireGuard) for long-distance;
   don't build phone-to-phone-to-phone relay.

@@ -46,6 +46,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":meshlit-sdk"))
     implementation(project(":shared-workspace"))
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":core-common"))

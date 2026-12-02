@@ -773,3 +773,9 @@ This is not a native Android Harness SDK or a shared Meshlit agent engine yet.
 Open **Settings → Privacy & permissions → Shirudo shields** on Android to inspect a Linux node’s exported status JSON. Desktop Studio also supports operator-authorized target actions. [Shirudo workflow](GUI_WORKFLOWS.md#inspect-a-linux-node-with-shirudo)
 
 Importing a Shirudo report scans its seven expected security checks. The summary counts alerts and warnings and names any missing checks. **Export original JSON** on Android or **Tools → Network security → Export Shirudo report** on desktop saves a reusable copy with the original fields.
+
+## Approved compute relays and SDK clients
+
+Use **Settings → Sharding and workers** to relay model traffic to one explicitly paired worker. Share the relay’s session QR with the coordinator. Both legs use pinned TLS. The relay can read that traffic. **Reference CPU arithmetic** appears on builds containing the additional native binaries. Select the same profile on all nodes before loading the model. [Compute routes](architecture/COMPUTE_ROUTES.md)
+
+A worker can separately grant paired Android SDK clients access to bounded HyperL weighted ReLU. Enable that option before starting the terminal worker and share its new session QR privately. Stop the worker to end the grant. [Private SDK and sample](../meshlit-sdk/README.md)

@@ -22,7 +22,7 @@ def placement_receipt(log, ports):
     return placements
 
 
-def stream_sample(number, token, options, route_start=None, on_first=None):
+def stream_sample(number, token, options, route_start=None, on_first=None, timeout=30):
     payload = dict(options, stream=True, return_tokens=True)
     req = urllib.request.Request(
         f'http://127.0.0.1:{number}/completion',
@@ -32,7 +32,7 @@ def stream_sample(number, token, options, route_start=None, on_first=None):
     started = time.perf_counter()
     ids, arrivals = [], []
     received = 0
-    with urllib.request.urlopen(req, timeout=30) as response:
+    with urllib.request.urlopen(req, timeout=timeout) as response:
         while True:
             line = response.readline(65537)
             arrived = time.perf_counter()
@@ -65,7 +65,7 @@ def stream_sample(number, token, options, route_start=None, on_first=None):
     return ids, sample
 
 
-def profile_route(number, token, options, warm_runs, route_start, ready, processes):
+def profile_route(number, token, options, warm_runs, route_start, ready, processes, timeout=30):
     import psutil
     monitored = [psutil.Process(p.pid) for p in processes]
     peak = 0
@@ -85,11 +85,11 @@ def profile_route(number, token, options, warm_runs, route_start, ready, process
     monitor = Thread(target=sample_memory)
     monitor.start()
     try:
-        ids, cold = stream_sample(number, token, options, route_start)
+        ids, cold = stream_sample(number, token, options, route_start, timeout=timeout)
         warm = []
         start = time.perf_counter()
         for _ in range(warm_runs):
-            repeated, measurement = stream_sample(number, token, options)
+            repeated, measurement = stream_sample(number, token, options, timeout=timeout)
             if repeated != ids:
                 raise ValueError('Token IDs changed between identical requests')
             warm.append(measurement)
@@ -122,6 +122,7 @@ def main():
     parser.add_argument('--first-worker-port', type=int, help='Forwarded first phone worker in a two-phone run')
     parser.add_argument('--second-worker-port', type=int, help='Already approved worker forwarded to loopback. RSS only covers local processes.')
     parser.add_argument('--test-worker-loss', action='store_true', help='Signal the test harness after the first token of a final request')
+    parser.add_argument('--request-timeout', type=int, choices=range(10, 301), metavar='10..300', default=30)
     args=parser.parse_args()
     if args.first_worker_port is not None and (not args.second_worker_port or args.first_worker_port == args.second_worker_port or not 1024 <= args.first_worker_port <= 65535):
         parser.error('Two-phone placement needs two distinct valid forwarded ports')
@@ -154,7 +155,7 @@ def main():
         proc=subprocess.Popen(argv,stdout=stream,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,start_new_session=True);processes.append(proc);return proc
     def request(number,path,data=None):
         req=urllib.request.Request('http://127.0.0.1:'+str(number)+path,data=None if data is None else json.dumps(data).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
-        with urllib.request.urlopen(req,timeout=20) as response:
+        with urllib.request.urlopen(req,timeout=args.request_timeout if data is not None else 5) as response:
             raw=response.read(1024*1024+1)
             if len(raw)>1024*1024:raise ValueError('Response budget exceeded')
             return json.loads(raw)
@@ -183,7 +184,7 @@ def main():
             ready = time.perf_counter()
             if args.profile_runs:
                 profile_ids[name], profiles[name] = profile_route(number, token, options, args.profile_runs,
-                    route_start, ready, procs)
+                    route_start, ready, procs, args.request_timeout)
             verification = dict(options, return_tokens=True) if args.profile_runs else options
             if args.second_worker_port:
                 verification = dict(verification, n_probs=3)
@@ -269,7 +270,7 @@ def main():
             if marker.exists():
                 raise ValueError('Worker loss proof needs a fresh output directory')
             try:
-                stream_sample(number, token, dict(options, n_predict=128),
+                stream_sample(number, token, dict(options, n_predict=128), timeout=args.request_timeout,
                               on_first=lambda: marker.touch(exist_ok=False))
             except (OSError, ValueError, http.client.HTTPException) as err:
                 if not marker.is_file():

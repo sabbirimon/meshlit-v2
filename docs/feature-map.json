@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-24",
+  "updated": "2026-12-02",
   "operations": [
     "SETTINGS_READ",
     "SETTINGS_PATCH",
@@ -1437,6 +1437,40 @@
       "limitations": [
         "Chat profiles do not imply persistent workers, browser agents, skill installation or reinforcement learning."
       ]
+    },
+    {
+      "id": "android-worker-sdk",
+      "title": "External Android worker SDK",
+      "status": "Device-qualified private alpha",
+      "sources": [
+        "meshlit-sdk/src/main/kotlin/com/meshlit/sdk/PairedWorker.kt",
+        "app/src/main/kotlin/com/meshlit/pipeline/WorkerRecipe.kt",
+        "examples/android-sdk/src/androidTest/kotlin/com/meshlit/sample/ConsumerTest.kt"
+      ],
+      "authority": [],
+      "docs": [
+        "meshlit-sdk/README.md"
+      ],
+      "limitations": [
+        "Direct worker and bounded weighted ReLU only."
+      ]
+    },
+    {
+      "id": "approved-compute-relays",
+      "title": "Approved native compute relays and CPU reproducibility",
+      "status": "One relay device-qualified. Reference CPU qualified on a pinned model and prompt.",
+      "sources": [
+        "app/src/main/kotlin/com/meshlit/pipeline/PipelineHost.kt",
+        "core-inference/src/main/kotlin/com/meshlit/core/inference/pipeline/ClusterNegotiation.kt",
+        "scripts/cpu-parity/reference.cmake"
+      ],
+      "authority": [],
+      "docs": [
+        "docs/architecture/COMPUTE_ROUTES.md"
+      ],
+      "limitations": [
+        "Operators select relays. The reference CPU profile reduces throughput."
+      ]
     }
   ],
   "modules": [
@@ -1480,6 +1514,7 @@
     "desktopApp",
     "feature-advanced",
     "feature-ghosty",
+    "meshlit-sdk",
     "shared-workspace"
   ],
   "acceptanceLedger": "docs/RELEASE_EVIDENCE.md",

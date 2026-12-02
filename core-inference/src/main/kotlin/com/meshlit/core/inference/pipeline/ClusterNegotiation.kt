@@ -9,7 +9,17 @@ import kotlinx.serialization.Serializable
     val deviceClass:String="phone",val backend:String="CPU",val cpuThreads:Int=2,
     val workerStartedAtMs:Long?=null,
     val runtimeSha256:String?=null,val sampleAgeMs:Long?=null,
+    val relayPath:List<String> = emptyList(),val cpuProfile:String="optimized",
 )
+/** Ordered from the nearest relay to the executing worker. Nodes are approved on each hop. */
+fun NodeOffer.throughRelay(relayId: String, nowMs: Long): NodeOffer {
+    val path = listOf(relayId) + relayPath
+    require(path.size <= 3 && (path + nodeId).distinct().size == path.size + 1 &&
+        path.all { it.matches(Regex("[A-Za-z0-9_-]{1,80}")) }) { "Invalid, cyclic or overlong compute route" }
+    require(observedAtMs in 0..nowMs && nowMs - observedAtMs <= 30_000) { "Stale downstream worker" }
+    return copy(relayPath=path, sampleAgeMs=nowMs-observedAtMs)
+}
+
 /** Convert the worker's measured age to coordinator time, charging the full round trip.
  * Old peers retain their signed-in-session wall-clock reading and its skew limits. */
 fun NodeOffer.atReceipt(nowMs: Long, elapsedMs: Long): NodeOffer {
@@ -41,7 +51,9 @@ object ClusterNegotiation {
         val master=compatible.filter{it.coordinatorAllowed && it.coordinatorModelSha256==modelSha256}
             .sortedWith(compareByDescending<NodeOffer>{budget(it)}.thenBy{it.nodeId}).firstOrNull()
             ?: error("No approved coordinator has the selected model")
-        var workers=compatible.filter{it.workerAllowed && it.nodeId!=master.nodeId && budget(it)>0}
+        require(master.cpuProfile in setOf("optimized", "ref-v1")) { "Unknown coordinator CPU profile" }
+        var workers=compatible.filter{it.workerAllowed && it.nodeId!=master.nodeId && budget(it)>0 && it.cpuProfile==master.cpuProfile
+            && master.nodeId !in it.relayPath && it.relayPath.size <= 3 && (it.relayPath + it.nodeId).distinct().size == it.relayPath.size+1}
             .sortedBy{it.nodeId}
         require(workers.size>=if(coordinatorParticipates)1 else 2){"Not enough fresh, compatible, approved workers for this placement mode"}
         // Rounded integer arithmetic keeps estimates conservative and avoids

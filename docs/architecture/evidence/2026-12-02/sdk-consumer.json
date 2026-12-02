@@ -1,0 +1,37 @@
+{
+  "result": {
+    "jobId": "1a0e85ef-0983-478f-aa91-94cac655433a",
+    "workerSha256": "e2b524f0ba7aed5d991c678f78810092a6a5a8182644d1ec1b41b754ad21562e",
+    "provider": "NATIVE_C99 \u00b7 hyperl-cpu/1 \u00b7 SHA-256 8f45230c60f41d166b3dbdff59623a9664eaf487ef54809c0df8f9842536adea",
+    "admittedBytes": 65880,
+    "values": [
+      0,
+      6,
+      12
+    ]
+  },
+  "consumer": "sdk_gphone64_x86_64",
+  "worker": "A202SH",
+  "transport": "Pinned TLS over private ADB forwarding",
+  "consumerPackage": "com.meshlit.sample",
+  "workerPackage": "com.meshlit.v2.debug",
+  "workerTest": "com.meshlit.pipeline.SdkWorkerDeviceTest:.\n\nTime: 15.95\n\nOK (1 test)",
+  "consumerTest": "com.meshlit.sample.ConsumerTest:.\n\nTime: 3.066\n\nOK (1 test)",
+  "outcomes": [
+    "COMPLETED",
+    "CANCELLED before RUN",
+    "REJECTED by provider budget",
+    "UNCERTAIN after connection loss"
+  ],
+  "expectedValues": [
+    0,
+    6,
+    12
+  ],
+  "dispatchLossTest": "The worker closed after READY. The client then attempted RUN and received no terminal acknowledgment. Worker execution was unknown to the client.",
+  "artifacts": {
+    "meshlit-sdk-0.1.0-alpha01.aar": "b1cad4d8502cfb987a54a07246921013821bde73d3203a479396c9d80cfd46a8",
+    "meshlit-sdk-consumer-debug.apk": "5123305c02c8c045d53fcca2363a9be82916af5fed681384bf02219bd4252b15",
+    "meshlit-sdk-consumer-debug-androidTest.apk": "60768af2029fb511c00ae6587bdc37d1bae452b39ec91c04759a72fab81720fa"
+  }
+}

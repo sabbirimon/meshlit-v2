@@ -35,6 +35,8 @@ import kotlinx.coroutines.*
     var fingerprint by remember{mutableStateOf("")};var token by remember{mutableStateOf("")}
     var localPairing by remember{mutableStateOf<String?>(null)};var error by remember{mutableStateOf<String?>(null)}
     var delegated by remember{mutableStateOf(host.agentControlAllowed())}
+    var allowSdkRecipe by remember { mutableStateOf(false) }
+    var referenceCpu by remember { mutableStateOf(host.referenceCpu()) }
     var coordinatorCpuLayers by remember{mutableStateOf(host.coordinatorCpuLayersAllowed())}
     var recoverOnWorkerLoss by remember{mutableStateOf(false)}
     var internetWorker by remember{mutableStateOf(host.workerInternetAllowed())}
@@ -63,7 +65,7 @@ import kotlinx.coroutines.*
         groupLoaded = true
         assessments = host.assessGroup()
     }
-    val placementLocked=status.coordinator || status.starting || status.repairing
+    val placementLocked=status.coordinator || status.starting || status.repairing || status.relayTarget != null
     fun action(block:suspend()->Unit){scope.launch{try{error=null;block()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message}}}
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(T.large),verticalArrangement=Arrangement.spacedBy(T.small)) {
         Text("Model layer sharing", style = MaterialTheme.typography.titleLarge)
@@ -92,11 +94,29 @@ import kotlinx.coroutines.*
             Tab(selected = !workerTab, onClick = { workerTab = false }, text = { Text("Coordinate") })
             Tab(selected = workerTab, onClick = { workerTab = true }, text = { Text("Host a worker") })
         }
+        if (referenceCpu || host.profileAvailable(true)) {
+            Row {
+                Text("Reference CPU arithmetic", Modifier.weight(1f))
+                Switch(referenceCpu, { enabled -> action { host.setReferenceCpu(enabled); referenceCpu=enabled } }, enabled=!host.active())
+            }
+        }
         if (workerTab) {
-            Text("Share this device’s CPU with a coordinator you approve.", style = MaterialTheme.typography.bodyMedium)
+            if (com.meshlit.BuildConfig.BUNDLED_HYPERL && status.relayTarget==null) {
+                Row {
+                    Text("Allow paired clients to run HyperL weighted ReLU on this worker", Modifier.weight(1f))
+                    Switch(allowSdkRecipe, { allowSdkRecipe=it }, enabled=!status.worker && !status.starting)
+                }
+            }
+            Text(status.relayTarget?.let { "Relaying compute to $it" } ?: "Share this device’s CPU with a coordinator you approve.", style = MaterialTheme.typography.bodyMedium)
+            if (!status.worker && !status.starting && !status.coordinator && peers.isNotEmpty()) {
+                Text("A relay connects a coordinator to one approved worker. This device can read the compute traffic. Share the new QR after starting the route.")
+                peers.forEach { peer ->
+                    OutlinedButton(onClick={action{host.startRelay(peer)}}) { Text("Relay to ${peer.host}:${peer.port}") }
+                }
+            }
             Row(horizontalArrangement=Arrangement.spacedBy(T.small)) {
-                OutlinedButton(enabled=host.available() && !status.starting,onClick={action{if(status.worker) host.stopWorker() else host.startWorker()}}) {
-                    Text(if(status.worker) "Stop worker" else "Start worker") }
+                OutlinedButton(enabled=(status.worker || host.available()) && !status.starting,onClick={action{if(status.worker) host.stopWorker() else host.startWorker(allowSdkRecipe)}}) {
+                    Text(if (status.relayTarget != null) "Stop relay" else if(status.worker) "Stop worker" else "Start worker") }
                 TextButton(enabled=status.worker,onClick={action{localPairing=withContext(Dispatchers.IO){
                     LayerPairingQr.encode(PipelinePeer(pairingAddress.trim(),host.publicPort,host.fingerprint(),host.pairingToken()))
                 }}}){Text("Show pairing QR")}
@@ -143,6 +163,7 @@ import kotlinx.coroutines.*
                         style=MaterialTheme.typography.bodySmall)
                     if(offer!=null) Text("Available memory ${com.meshlit.ui.modern.formatBytes(offer.freeMemoryBytes)} · storage ${com.meshlit.ui.modern.formatBytes(offer.freeDiskBytes)} · worker threads ${offer.cpuThreads} · thermal ${offer.thermalStatus} · control RTT ${assessment.latencyMs} ms",
                         style=MaterialTheme.typography.bodySmall)
+                    assessment.offer?.relayPath?.takeIf { it.isNotEmpty() }?.let { Text("Via " + it.joinToString(" → "), style=MaterialTheme.typography.bodySmall) }
                     Text(assessment.reason,style=MaterialTheme.typography.bodySmall)
                 }
             } }

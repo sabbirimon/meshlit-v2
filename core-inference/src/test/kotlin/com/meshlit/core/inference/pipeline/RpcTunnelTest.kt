@@ -67,4 +67,49 @@ class RpcTunnelTest {
         echo.get(5,java.util.concurrent.TimeUnit.SECONDS)
         } finally {native.close();executor.shutdownNow()}
     }
+    @Test fun relayRequiresSeparateGrantsAndClosesBothLegs() {
+        val keys = KeyStore.getInstance("PKCS12").apply {
+            requireNotNull(RpcTunnelTest::class.java.getResourceAsStream("/pipeline-test-only.p12")).use { load(it, "test-only".toCharArray()) }
+        }
+        val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, "test-only".toCharArray()) }
+        val tls = SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
+        val pin = RpcTunnel.fingerprint(keys.getCertificate("worker") as X509Certificate)
+        val host = "127.0.0.1"
+        val outer = "a".repeat(64)
+        val inner = "b".repeat(64)
+        ServerSocket(0, 1, InetAddress.getByName(host)).use { native ->
+            native.soTimeout = 5000
+            bindTestTunnel(tls, native.localPort, inner).use { worker ->
+                val caps = { RpcTunnel.queryCapabilities(host, worker.port, pin, inner) }
+                RpcTunnel.relay(tls, unusedPort(), outer, host, worker.port, pin, inner, caps, { true }, {}).use { relay ->
+                    assertTrue(runCatching { RpcTunnel.queryCapabilities(host, relay.port, pin, inner) }.isFailure)
+                    assertEquals(caps(), RpcTunnel.queryCapabilities(host, relay.port, pin, outer))
+                    RpcTunnel.client(host, relay.port, pin, outer).use { client ->
+                        Socket(host, client.port).use { sender ->
+                            sender.soTimeout = 5000
+                            sender.outputStream.write(42)
+                            native.accept().use { terminal ->
+                                terminal.soTimeout = 5000
+                                assertEquals(42, terminal.inputStream.read())
+                                terminal.outputStream.write(17)
+                                assertEquals(17, sender.inputStream.read())
+                                relay.close()
+                                assertEquals(-1, terminal.inputStream.read())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun relayPathRetainsObservationAndRejectsCyclesAndStaleTargets() {
+        val worker = NodeOffer("worker", "arm64", 1000, 1000, ClusterNegotiation.REVISION, true, observedAtMs=100)
+        val route = worker.throughRelay("r1", 150).throughRelay("r2", 200).throughRelay("r3", 230)
+        assertEquals(listOf("r3","r2","r1"), route.relayPath)
+        assertEquals(130L, route.sampleAgeMs)
+        for (id in listOf("worker", "r1", "r4")) assertTrue(runCatching { route.throughRelay(id, 250) }.isFailure)
+        assertTrue(runCatching { worker.throughRelay("r1", 40_000) }.isFailure)
+    }
+
 }

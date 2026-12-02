@@ -443,4 +443,8 @@ Build-40 continuation inventory: **83 feature areas, 38 durable operations, 36 G
 
 ## Current inventory and desktop scope — 2026-10-10
 
-Machine-readable inventory: **88 feature areas, 38 durable operations and 39 registered Gradle modules**. core-stable-diffusion is a source directory outside the current settings.gradle.kts includes; it is not counted as an active module. The separate desktop/server tracker has **41 requested areas**, overlapping this inventory rather than adding 41 completed features. Shared GGUF/sharding, desktop SSH and separately licensed HyperL modules are included. Both Intel recovered payloads have scoped execution evidence; production, physical cluster and other platform acceptance remain open. Documentation state and workstream phases: docs/DOCUMENTATION_STATUS.md.
+Earlier machine-readable inventory: **88 feature areas, 38 durable operations and 39 registered Gradle modules**. core-stable-diffusion is a source directory outside the current settings.gradle.kts includes; it is not counted as an active module. The separate desktop/server tracker has **41 requested areas**, overlapping this inventory rather than adding 41 completed features. Shared GGUF/sharding, desktop SSH and separately licensed HyperL modules are included. Both Intel recovered payloads have scoped execution evidence; production, physical cluster and other platform acceptance remain open. Documentation state and workstream phases: docs/DOCUMENTATION_STATUS.md.
+
+## December 2026 compute qualification
+
+The machine-readable map now lists 108 feature areas, 39 operations and 42 modules. The new entries cover approved compute relays, the opt-in reference CPU build and the private Android worker SDK. [Route evidence](docs/architecture/COMPUTE_ROUTES.md) · [SDK qualification](docs/architecture/evidence/2026-12-02/sdk-consumer.json)

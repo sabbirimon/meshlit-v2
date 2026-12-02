@@ -1,0 +1,7 @@
+{
+  "emulator": "sdk_gphone64_x86_64",
+  "hyperlWorkbench": "com.meshlit.hyperl.HyperLWorkbenchControllerTest:.....\n\nTime: 4.228\n\nOK (5 tests)",
+  "approvedRelay": "com.meshlit.pipeline.ComputeRelayDeviceTest:.\n\nTime: 2.276\n\nOK (1 test)",
+  "terminal": "Mac native CPU worker",
+  "scope": "Loopback ADB reverse. Authenticated capability, RPC handshake, device count and revocation."
+}

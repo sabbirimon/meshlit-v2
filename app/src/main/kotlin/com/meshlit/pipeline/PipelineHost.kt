@@ -38,11 +38,12 @@ import javax.security.auth.x500.X500Principal
 @Serializable data class PipelinePeer(val host:String,val port:Int,val fingerprint:String,val token:String,val weight:Int=1,val group:String="default",val runtimeSha256:String?=null)
 data class PipelineStatus(val worker:Boolean=false,val coordinator:Boolean=false,val starting:Boolean=false,
     val error:String?=null,val log:List<String> = emptyList(),val coordinatorId:String?=null,val memoryBudgetBytes:Long=0,val local:Boolean=false,val estimatedKvBytes:Long=0,val estimatedWorkerBytes:List<Long> = emptyList(),val plannedCoordinatorLayers:Int=0,val plannedWorkerLayers:List<Int> = emptyList(),
-    val repairing:Boolean=false,val repairNotice:String?=null)
+    val repairing:Boolean=false,val repairNotice:String?=null,val relayTarget:String?=null)
 data class WorkerAssessment(val peer:PipelinePeer,val offer:NodeOffer?,val latencyMs:Long?,val riskScore:Int,val reason:String)
 
 internal fun requirePairableWorker(remote:NodeOffer,localNodeId:String) {
     require(remote.nodeId.matches(Regex("[A-Za-z0-9_-]{1,80}")) && remote.nodeId!=localNodeId) { "Invalid or local worker identity" }
+    require(remote.relayPath.size <= 3 && (remote.relayPath + listOf(remote.nodeId, localNodeId)).distinct().size == remote.relayPath.size + 2) { "Cyclic or overlong compute route" }
     require(remote.runtimeRevision==ClusterNegotiation.REVISION && remote.workerAllowed) { "Worker runtime or permission is unavailable" }
 }
 
@@ -69,7 +70,9 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         private set
     @Volatile private var workerStartedAtMs:Long?=null
     @Volatile private var server:Process?=null
-    private var workerTunnel:RpcTunnel?=null
+    @Volatile private var workerTunnel:RpcTunnel?=null
+    @Volatile private var sessionPairingToken:String?=null
+    @Volatile private var workerDigest:String?=null
     private val bridges=mutableListOf<RpcTunnel>()
     private var keyFile:File?=null
     private val repairState=Any()
@@ -83,24 +86,33 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         ++launchRevision
     }
     val publicPort=50551
-    private fun executable(name:String):File=File(context.applicationInfo.nativeLibraryDir,"libmeshlit_pipeline_$name.so").also {
-        require(it.isFile && it.canExecute()) {"Pipeline native runtime is unavailable for this ABI; build and install it first"}
+    private fun nativeFile(name: String, reference: Boolean): File {
+        val prefix = if (reference) "libmeshlit_pipeline_ref_" else "libmeshlit_pipeline_"
+        return File(context.applicationInfo.nativeLibraryDir, "$prefix$name.so")
     }
-    fun available()=listOf("worker","server").all { name ->
-        File(context.applicationInfo.nativeLibraryDir,"libmeshlit_pipeline_$name.so").canExecute()
+    fun referenceCpu() = context.getSharedPreferences("pipeline-policy",0).getBoolean("reference-cpu",false)
+    fun profileAvailable(reference: Boolean) = listOf("server", "worker").all { nativeFile(it, reference).canExecute() }
+    suspend fun setReferenceCpu(enabled: Boolean) = lock.withLock {
+        check(!active()) { "Stop compute before changing the CPU profile" }
+        require(!enabled || profileAvailable(true)) { "This APK lacks the reference CPU profile" }
+        context.getSharedPreferences("pipeline-policy",0).edit().putBoolean("reference-cpu",enabled).apply()
     }
+    private fun executable(name: String) = nativeFile(name, referenceCpu()).also {
+        require(it.isFile && it.canExecute()) { "Selected pipeline CPU executable is unavailable for this ABI" }
+    }
+    fun available() = profileAvailable(referenceCpu())
     fun agentControlAllowed()=context.getSharedPreferences("pipeline-policy",0).getBoolean("agent-control",false)
     fun setAgentControlAllowed(allowed:Boolean){context.getSharedPreferences("pipeline-policy",0).edit().putBoolean("agent-control",allowed).apply()}
     fun coordinatorCpuLayersAllowed()=context.getSharedPreferences("pipeline-policy",0).getBoolean("coordinator-cpu-layers",false)
     /** Explicit human topology choice, never an inferred device capability or agent grant. */
     fun setCoordinatorCpuLayersAllowed(allowed:Boolean){
-        check(!status.value.coordinator && !status.value.starting && !status.value.repairing){"Stop the cluster before changing layer placement"}
+        check(!status.value.coordinator && !status.value.starting && !status.value.repairing && status.value.relayTarget==null){"Stop the cluster before changing layer placement"}
         check(context.getSharedPreferences("pipeline-policy",0).edit().putBoolean("coordinator-cpu-layers",allowed).commit()){"Layer placement choice could not be saved"}
     }
     fun workerInternetAllowed()=context.getSharedPreferences("pipeline-policy",0).getBoolean("worker-internet",false)
     /** Human-only control; stop closes existing channels before changing this grant. */
     fun setWorkerInternetAllowed(allowed:Boolean){
-        check(worker==null && !status.value.starting){"Stop the worker before changing coordinator access"}
+        check(workerTunnel==null && !status.value.starting){"Stop the worker before changing coordinator access"}
         check(context.getSharedPreferences("pipeline-policy",0).edit().putBoolean("worker-internet",allowed).commit()){"Coordinator access could not be saved"}
     }
     fun peers():List<PipelinePeer> = credentials.get("peers")?.let { runCatching{Json.decodeFromString<List<PipelinePeer>>(it)}.getOrNull() }.orEmpty()
@@ -108,7 +120,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
     fun groups():List<String> = (peers().map{it.group}+activeGroup()+"default").distinct().sorted()
     fun groupPeers():List<PipelinePeer> = peers().filter{it.group==activeGroup()}
     fun setActiveGroup(name:String):List<PipelinePeer> {
-        check(!status.value.coordinator && !status.value.starting && !status.value.repairing) { "Stop the cluster before changing its active group" }
+        check(!status.value.coordinator && !status.value.starting && !status.value.repairing && status.value.relayTarget==null) { "Stop the cluster before changing its active group" }
         val selected=name.trim();require(validGroupName(selected)) { "Group name must be 1–32 letters, numbers, spaces, underscores or hyphens" }
         credentials.putCommitted("active-group",selected)
         return groupPeers()
@@ -176,15 +188,21 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         val revokeActive = removed.any { it.group == activeGroup() } &&
             (status.value.starting || status.value.coordinator || status.value.repairing)
         credentials.putCommitted("peers",Json.encodeToString(approved - removed.toSet()))
+        lock.withLock {
+            if (status.value.relayTarget != null && removed.any { it.host == status.value.relayTarget }) {
+                stopWorkerInternal()
+                stopServiceIfIdle()
+            }
+        }
         if (revokeActive) {
             inference.cancel()
             stopPipeline()
         }
         groupPeers()
     }
-    fun pairingToken():String=credentials.get("token") ?: randomToken().also {credentials.put("token",it)}
+    fun pairingToken():String=sessionPairingToken ?: credentials.get("token") ?: randomToken().also {credentials.put("token",it)}
     fun rotatePairingToken() {
-        check(worker==null) { "Stop the worker before rotating its pairing token" }
+        check(workerTunnel==null && !status.value.starting) { "Stop the worker before rotating its pairing token" }
         credentials.put("token",randomToken())
     }
     private fun randomToken():String=ByteArray(32).also{SecureRandom().nextBytes(it)}.joinToString(""){"%02x".format(it)}
@@ -236,14 +254,15 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         androidx.core.content.ContextCompat.startForegroundService(context,Intent(context,PipelineService::class.java)).also{serviceRequested=true}
     }
     fun serviceDestroyed(){synchronized(serviceState){serviceRequested=false}}
-    suspend fun startWorker()=lock.withLock { withContext(Dispatchers.IO) {
+    suspend fun startWorker(allowSdkRecipe:Boolean=false)=lock.withLock { withContext(Dispatchers.IO) {
         com.meshlit.operations.OperationsControl.get(context).gate.requireAllowed(com.meshlit.core.common.control.ManagedFeature.CLUSTER)
-        if(worker!=null) return@withContext
+        if(workerTunnel!=null) return@withContext
         _status.update{it.copy(starting=true,error=null)}
         try {
             service()
             val nativePort=port()
             val threads=com.meshlit.models.AccelerationPreferences(context).effectiveThreads()
+            workerDigest = ModelFiles.sha256(executable("worker"))
             worker=launch("worker",listOf("-H","127.0.0.1","-p","$nativePort","--device","CPU","-t",threads.toString()))
             workerThreadHint=threads
             val process = checkNotNull(worker)
@@ -261,11 +280,19 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             }
             check(ready == true && running(process)) { "Native worker did not become ready" }
             val internetAllowed=workerInternetAllowed()
-            workerTunnel=RpcTunnel.server(certificate().first,publicPort,nativePort,pairingToken(),::log,
-                capabilities={Json.encodeToString(offer())},
-                networkAllowed={remote->(context.applicationContext as com.meshlit.MeshlitApplication).meshlitFirewall.decide(
-                    remote,null,if(internetAllowed) com.meshlit.core.trust.TrustTier.LOCAL_TRUSTED else null,publicPort).allowed},
-                authenticateBeforeNetworkCheck=internetAllowed)
+            val caps = { Json.encodeToString(offer()) }
+            val policy: (String) -> Boolean = { address ->
+                (context.applicationContext as com.meshlit.MeshlitApplication).meshlitFirewall.decide(
+                    address,null,if(internetAllowed) com.meshlit.core.trust.TrustTier.LOCAL_TRUSTED else null,publicPort).allowed
+            }
+            workerTunnel = if (allowSdkRecipe) {
+                check(com.meshlit.BuildConfig.BUNDLED_HYPERL) { "SDK recipe requires the installed JNI provider" }
+                sessionPairingToken = randomToken()
+                val recipe = WorkerRecipe(com.meshlit.operations.OperationsControl.get(context).gate)
+                RpcTunnel.recipeWorker(certificate().first,publicPort,nativePort,pairingToken(),caps,policy,internetAllowed,::log) { socket ->
+                    recipe.serve(socket) { offer().let { it.nodeId to it.runtimeSha256 } }
+                }
+            } else RpcTunnel.server(certificate().first,publicPort,nativePort,pairingToken(),::log,caps,policy,internetAllowed)
             workerStartedAtMs=System.currentTimeMillis()
             _status.update{it.copy(worker=true)}
             scope.launch(Dispatchers.IO) {
@@ -282,14 +309,61 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         catch(e:Exception) {stopWorkerInternal();_status.update{it.copy(error=e.message)};throw e}
         finally {_status.update{it.copy(starting=false)};stopServiceIfIdle()}
     } }
-    private fun stopWorkerInternal(){workerTunnel?.close();workerTunnel=null;val process=worker;worker=null;workerStartedAtMs=null;workerThreadHint=null;process?.destroy();_status.update{it.copy(worker=false)}}
+    suspend fun startRelay(target: PipelinePeer) = lock.withLock { withContext(Dispatchers.IO) {
+        com.meshlit.operations.OperationsControl.get(context).gate.requireAllowed(com.meshlit.core.common.control.ManagedFeature.CLUSTER)
+        check(!active() && target in groupPeers()) { "Select an approved worker while the pipeline is idle" }
+        _status.update { it.copy(starting=true, error=null) }
+        try {
+            val ownId = offer().nodeId
+            fun terminal(): NodeOffer {
+                check(target in groupPeers()) { "Worker approval changed" }
+                val remote = readWorker(target)
+                requirePairableWorker(remote, ownId)
+                return remote
+            }
+            val approved = terminal()
+            approved.throughRelay(ownId, System.currentTimeMillis())
+            val token = randomToken()
+            service()
+            workerTunnel = RpcTunnel.relay(certificate().first, publicPort, token, target.host, target.port,
+                target.fingerprint, target.token, capabilities = {
+                    val remote = terminal()
+                    check(remote.nodeId == approved.nodeId && remote.runtimeSha256 == approved.runtimeSha256 && remote.relayPath == approved.relayPath) { "Relay target changed" }
+                    Json.encodeToString(remote.throughRelay(ownId, System.currentTimeMillis()))
+                }, networkAllowed = { address ->
+                    (context.applicationContext as com.meshlit.MeshlitApplication).meshlitFirewall.decide(address, null, null, publicPort).allowed
+                }, onError=::log)
+            sessionPairingToken = token
+            _status.update { it.copy(worker=true, relayTarget=target.host) }
+        } catch (e: Exception) {
+            stopWorkerInternal()
+            _status.update { it.copy(error=e.message) }
+            throw e
+        } finally {
+            _status.update { it.copy(starting=false) }
+            stopServiceIfIdle()
+        }
+    } }
+
+    private fun stopWorkerInternal() {
+        workerTunnel?.close()
+        workerTunnel = null
+        sessionPairingToken = null
+        workerDigest = null
+        val process = worker
+        worker = null
+        workerStartedAtMs = null
+        workerThreadHint = null
+        process?.destroy()
+        _status.update { it.copy(worker=false, relayTarget=null) }
+    }
     suspend fun stopWorker()=lock.withLock {stopWorkerInternal();stopServiceIfIdle()}
     private fun offer():NodeOffer {
         val sampled = android.os.SystemClock.elapsedRealtime()
         val memory=ActivityManager.MemoryInfo().also{context.getSystemService(ActivityManager::class.java).getMemoryInfo(it)}
         val id=credentials.get("node-id") ?: java.util.UUID.randomUUID().toString().also{credentials.put("node-id",it)}
         return NodeOffer(id,Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",memory.availMem,context.filesDir.usableSpace,
-            ClusterNegotiation.REVISION,workerAllowed=workerStartedAtMs!=null,
+            ClusterNegotiation.REVISION,cpuProfile=if(referenceCpu()) "ref-v1" else "optimized", workerAllowed=workerStartedAtMs!=null,runtimeSha256=if(workerStartedAtMs!=null) workerDigest else null,
             thermalStatus=if(Build.VERSION.SDK_INT>=29) context.getSystemService(PowerManager::class.java).currentThermalStatus else 0,
             deviceClass=if(context.resources.configuration.smallestScreenWidthDp>=600) "tablet" else "phone",
             backend="CPU",cpuThreads=workerThreadHint ?: com.meshlit.models.AccelerationPreferences(context).effectiveThreads(),workerStartedAtMs=workerStartedAtMs,
@@ -382,6 +456,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                             "--no-webui","--no-warmup","--fit","off","--slots","--slot-save-path",slotDirectory.absolutePath+"/")
                         args+=nativePlacementArgs(endpoints,paired.map{it.weight},admission?.coordinatorLayers ?: 0,admission?.totalLayers)
                         requireCurrentAdmission()
+                        if (referenceCpu()) args.addAll(listOf("--no-repack", "--flash-attn", "off"))
                         server=launch("server",args)
                         nativeSession=NativeSession(httpPort,token,loadedPath,options,paired.isEmpty(),loadedDigest,runtimeDigest)
                         val client=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY)
@@ -519,7 +594,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
     }
     suspend fun stopPipeline(){beginLaunchIntent();inference.unloadModel();lock.withLock{stopServerInternal();stopServiceIfIdle()}}
     suspend fun stopAll(){inference.cancel();stopPipeline();stopWorker()}
-    fun active()=worker!=null || server!=null || status.value.starting || status.value.repairing
+    fun active()=workerTunnel!=null || worker!=null || server!=null || status.value.starting || status.value.repairing
     private fun stopServiceIfIdle()=synchronized(serviceState){
         if(!active() && serviceRequested){
             // The service checks live state and startId before stopping. A delayed

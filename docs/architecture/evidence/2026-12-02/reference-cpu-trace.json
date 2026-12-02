@@ -1,0 +1,234 @@
+{
+  "sampled_rows": 726,
+  "first_sampled_difference": {
+    "index": 28,
+    "name": "ffn_swiglu-0",
+    "operation": "GLU",
+    "values": 4864,
+    "max_absolute_error": 7.450580596923828e-09,
+    "mean_absolute_error": 4.020923944680315e-12
+  },
+  "layer_outputs": [
+    {
+      "index": 30,
+      "name": "l_out-0",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 60,
+      "name": "l_out-1",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 90,
+      "name": "l_out-2",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 120,
+      "name": "l_out-3",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 150,
+      "name": "l_out-4",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 180,
+      "name": "l_out-5",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 210,
+      "name": "l_out-6",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 240,
+      "name": "l_out-7",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 270,
+      "name": "l_out-8",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 300,
+      "name": "l_out-9",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 330,
+      "name": "l_out-10",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 360,
+      "name": "l_out-11",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 390,
+      "name": "l_out-12",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 420,
+      "name": "l_out-13",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 450,
+      "name": "l_out-14",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 480,
+      "name": "l_out-15",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 510,
+      "name": "l_out-16",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 540,
+      "name": "l_out-17",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 570,
+      "name": "l_out-18",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 600,
+      "name": "l_out-19",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 630,
+      "name": "l_out-20",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 660,
+      "name": "l_out-21",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 690,
+      "name": "l_out-22",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 722,
+      "name": "l_out-23",
+      "operation": "ADD",
+      "values": 896,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    {
+      "index": 725,
+      "name": "result_output",
+      "operation": "MUL_MAT",
+      "values": 151936,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    }
+  ],
+  "next_tokens": [
+    13,
+    13
+  ],
+  "host": "Intel Mac",
+  "worker": "AQUOS R7",
+  "modelSha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "tokens": [
+    12522,
+    5193,
+    264,
+    882,
+    11,
+    1052,
+    572,
+    264,
+    883,
+    6941,
+    3757
+  ],
+  "scope": "Final contiguous F32 row of each traced graph operation. Fixed 11-token prefill."
+}

@@ -2,6 +2,12 @@
 
 30 November 2026. Meshlit is a client of HyperL. Meshlit owns user jobs, device approvals, Stop, workload contention and the final user-visible status. A selected HyperL provider owns its memory admission and numeric result. The recipe workbench has one execution call and no independent retry queue.
 
+## 2 December 2026
+
+The Intel Mac, physical AQUOS R7 and an x86-64 Android emulator matched 16/16 greedy tokens with the reference CPU profile. The emulator independently ran five native HyperL workbench tests. An installed Android compute relay reached an approved Mac worker and closed on revocation. [Measurements and reproduction](docs/architecture/COMPUTE_ROUTES.md)
+
+The first private Android SDK alpha is available as `com.meshlit:meshlit-sdk:0.1.0-alpha01`. An external sample installed on the emulator used the published AAR to pair with the R7. Its worker called native HyperL, admitted 65,880 bytes and returned [0, 6, 12]. The sample also verified cancellation before dispatch, budget rejection and an uncertain outcome after losing the worker. The alpha supports one direct-worker recipe. [Consumer receipt](docs/architecture/evidence/2026-12-02/sdk-consumer.json) · [Build and use the SDK](meshlit-sdk/README.md)
+
 ## Current implementation
 
 | Work | Evidence |

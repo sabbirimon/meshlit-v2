@@ -1,0 +1,17 @@
+# Approved compute routes and CPU reproducibility
+
+## Compute relay
+
+On the relay device, pair the intended terminal worker in **Sharding and workers**, then select **Host a worker → Relay to** that peer. Share the new session QR with the coordinator. Each relay authenticates its inbound coordinator and independently verifies its approved downstream certificate and token. It can read the compute traffic. A coordinator cannot supply an onward address. Each capabilities request refreshes the terminal worker’s measurements. Removing approval or stopping the relay closes its connections. Starting a new relay requires a fresh pairing token.
+
+The advertised path lists up to three relay IDs, nearest first. Admission excludes repeated nodes and any path returning to its coordinator. Operators select the route. Discovery does not elect relays, route arbitrary traffic, or provide transparent failover. The installed Android virtual-device test exercised one relay and a real Mac CPU terminal, including failed authentication, device count and revocation. Longer paths have bounded-path unit coverage. [Android test record](evidence/2026-12-02/virtual-device.json)
+
+## Reference CPU profile
+
+On macOS or Android with the reviewed native source available, build the additional binaries using `python3 scripts/build-pipeline-native.py --reference-cpu`. For Android, add `--android --abi arm64-v8a --ndk PATH` or select `x86_64`, then assemble the app. Add `--trace` to build the numerical diagnostic. The build script verifies the source revision first. Host reference binaries and their manifest live in the build directory with suffix `-ref`. Optional Android binaries use separate library names. With these installed, select **Reference CPU arithmetic** on each participating Android device before starting. The coordinator admits workers with the same profile. Existing unlabelled offers use the optimized profile.
+
+The diagnostic runs eleven fixed token IDs and records the last contiguous FP32 row at each graph operation. Run `meshlit-cpu-trace MODEL >device.rows` on each target with the identical model digest, then `python3 scripts/cpu-parity/compare.py first.rows second.rows`. Both profiles sampled 726 rows on the Intel Mac and AQUOS R7. The first optimized divergence was the first query projection, with a maximum error of 2.38e-7 in that row. The final logit maximum error was 0.42036. The reference profile produced identical final logits for this prefix. An intermediate activation still differed by 7.45e-9. [Optimized trace](evidence/2026-12-02/optimized-cpu-trace.json) · [Reference trace](evidence/2026-12-02/reference-cpu-trace.json)
+
+## Three-node result
+
+The Mac coordinated the physical ARM64 AQUOS R7 and a virtual x86-64 Android worker over ADB. Both held model layers. The reference profile reproduced all 16 local greedy tokens on the split route for the pinned Qwen2.5-0.5B Q4_K_M artifact. Removing the virtual worker after the first streamed token prevented completion. The reference run measured 0.81 warm tokens/s locally and 0.33 split. The comparison build measured 6.46 and 1.96 respectively and diverged at token eight. The runs shared a development host with the emulator. These results support explicit reproducibility testing for this model and prompt. Other models, prompts, devices and sustained performance need independent qualification. [Reference cluster receipt](evidence/2026-12-02/reference-three-node.json) · [Comparison receipt](evidence/2026-12-02/optimized-three-node.json)

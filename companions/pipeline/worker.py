@@ -93,6 +93,7 @@ class Worker:
             'freeDiskBytes':shutil.disk_usage(self.options.workdir).free,
             'runtimeRevision':self.options.identity_manifest['runtimeRevision'],
             'runtimeSha256':self.options.identity_manifest['sha256'],
+            'cpuProfile':self.options.identity_manifest.get('cpuProfile','optimized'),
             'sampleAgeMs':(time.monotonic_ns()-sampled)//1000000,'workerAllowed':True,'coordinatorAllowed':False,
             'thermalStatus':0,'observedAtMs':int(time.time()*1000),'deviceClass':self.options.device_class,
             'backend':self.options.native_device,'cpuThreads':self.options.threads}

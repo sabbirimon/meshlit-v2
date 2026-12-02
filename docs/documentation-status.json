@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "b5b2b9a691eb549cd5eb6d97a48e0e9f3b32d33056cfb89335b01d5a21e3212f"
+      "sha256": "14f7931573e266df1c4413c0b308776810e4e2a4227b972f9b6bc8330487b56c"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -51,7 +51,7 @@
     },
     {
       "path": "FEATURE_MAP.md",
-      "sha256": "c6df87690c8449f974f8ec57031e278e0499986ef67bdc01b3ad58afa5e0d670"
+      "sha256": "3474cff263eeff7e320c92b404018f839a54ab47a4b69a58cd3fda203e8bfeb2"
     },
     {
       "path": "HYPERL.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "706ceaeafe35017dd2e9f6c415ce7f0018480b818812cd2887b1b30487c9c3d0"
+      "sha256": "9559be6c513f80605f9f018420daf6e9533fdef9657acc759ebcc7814d76d103"
     },
     {
       "path": "SECURITY.md",
@@ -75,7 +75,7 @@
     },
     {
       "path": "app/BUILD_GUIDE.md",
-      "sha256": "6ebf937937b03d0ad4a2a87704c5627ddca63e50f0c5ba5e6172028ffa28f01a"
+      "sha256": "f18b4fbb448ed5767ea16ada71afa2ab361009ee4e678f172d916cd670c7e8d9"
     },
     {
       "path": "app/CLAUDE.md",
@@ -383,7 +383,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "81b20782aa877b25977bdcad9d6f872a657ac585a8c8cd9cb5b7039689b43e9c"
+      "sha256": "bd6214a2f0ec2e52badeae6da799efa756a25690868cc08cfabd3fe4da10c069"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -408,6 +408,10 @@
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
       "sha256": "cdb72469d779f9afe036c8e3d8274f0d8dd441c357e8ef83c13c37ddff29b0e5"
+    },
+    {
+      "path": "docs/architecture/COMPUTE_ROUTES.md",
+      "sha256": "60cdf833ffccf3cb7d486d5e59098a9f7254678753471765867a66f749a3d7fb"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",
@@ -604,6 +608,10 @@
     {
       "path": "examples/training/README.md",
       "sha256": "c5777b713ddf25e57a5ca6acf6b7da12f1740c4284991a1b46b25a0eda3651e0"
+    },
+    {
+      "path": "meshlit-sdk/README.md",
+      "sha256": "21d7f1aaa04f368020f61718cebe48dfa13bab63eb8bd96ca9499d0ffbe36306"
     },
     {
       "path": "ohosApp/README.md",

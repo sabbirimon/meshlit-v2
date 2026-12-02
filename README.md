@@ -23,6 +23,8 @@ Choose a package from the **v2.0.49-studio.2 preview**. The release includes a S
 2. Open **Chat** and send a short prompt. The reply can show elapsed time, token count and decode speed when the engine reports them.
 3. To try another model, open the Hugging Face catalog, select a repository and inspect the available files. Public, ungated downloads work as a guest. For a gated model, sign in and check access on the publisher’s model page.
 
+Android developers can pair an external app with an approved worker and run the first HyperL recipe using the private Meshlit SDK alpha. [SDK and sample app](meshlit-sdk/README.md)
+
 ## What you can do
 
 | From the workspace | Try it |
