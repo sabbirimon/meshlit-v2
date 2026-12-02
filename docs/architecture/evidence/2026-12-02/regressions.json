@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "fae64d31ead0db124f7f7f0dfb1dbd47838ae919",
+  "androidCoreTests": {
+    "core-inference": {
+      "tests": 352,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "core-mcp": {
+      "tests": 194,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "core-sandbox": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "core-net": {
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "androidDebugLint": {
+    "meshlitV1Debug": {
+      "Warning": 435,
+      "Hint": 19
+    },
+    "meshlitV2Debug": {
+      "Warning": 435,
+      "Hint": 19
+    }
+  },
+  "crawlerUnitTests": 9,
+  "studioAdapterTests": 6,
+  "privateCi": "https://github.com/sabbirimon/meshlit-private/actions/runs/46932911732"
+}

@@ -230,5 +230,18 @@
     6941,
     3757
   ],
-  "scope": "Final contiguous F32 row of each traced graph operation. Fixed 11-token prefill."
+  "scope": "Final contiguous F32 row of each traced graph operation. Fixed 11-token prefill.",
+  "hostReplay": {
+    "target": "meshlit-cpu-trace",
+    "compilerProfile": "ref-v1",
+    "hostRowsSha256": "576be77dae8c48207b70a5cd5aef546ca5cc421514b3718f899ab0187cd91c49",
+    "r7RowsSha256": "3e2203375caa7cac75c569055803ab9392f87bf54e679cd4084c1b101ce01bc5",
+    "originalHostBytesMatched": true,
+    "matchedComparisonFields": [
+      "first_sampled_difference",
+      "sampled_rows",
+      "layer_outputs",
+      "next_tokens"
+    ]
+  }
 }

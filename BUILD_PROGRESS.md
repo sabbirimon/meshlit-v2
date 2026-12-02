@@ -8,6 +8,8 @@ The Intel Mac, physical AQUOS R7 and an x86-64 Android emulator matched 16/16 gr
 
 The first private Android SDK alpha is available as `com.meshlit:meshlit-sdk:0.1.0-alpha01`. An external sample installed on the emulator used the published AAR to pair with the R7. Its worker called native HyperL, admitted 65,880 bytes and returned [0, 6, 12]. The sample also verified cancellation before dispatch, budget rejection and an uncertain outcome after losing the worker. The alpha supports one direct-worker recipe. [Consumer receipt](docs/architecture/evidence/2026-12-02/sdk-consumer.json) · [Build and use the SDK](meshlit-sdk/README.md)
 
+Both Android debug flavors built and passed lint with warnings. The four core suites passed all 606 tests. Nine crawler tests, six Studio adapter tests and the portable native CPU contract also passed. A fresh host build of the CPU diagnostic reproduced every byte of the original 726-row host trace. [Regression counts](docs/architecture/evidence/2026-12-02/regressions.json) · [Numerical replay](docs/architecture/evidence/2026-12-02/reference-cpu-trace.json)
+
 ## Current implementation
 
 | Work | Evidence |
@@ -76,6 +78,6 @@ The HyperL runtime manager shows the installed version and the version available
 
 ## Next qualification
 
-Keep mixed-architecture automatic placement experimental while exact token parity fails. Measure a model that exceeds the coordinator’s capacity and collect energy with a device or meter that exposes current. Qualify any subsequent APK independently before making an offline-generation claim. Private CI runs read-only checks. The previous packaging, Pages and publication workflows are archived outside GitHub’s executable workflow directory.
+Keep automatic mixed-architecture placement experimental. The reference profile matched this 16-token fixture at lower throughput. The optimized profile still diverged. Repeat on additional models, prompts and two physical workers before changing placement defaults. Measure a model that exceeds the coordinator’s capacity and collect energy with a device or meter that exposes current. Qualify any subsequent APK independently before making an offline-generation claim. Private CI runs read-only checks. The previous packaging, Pages and publication workflows are archived outside GitHub’s executable workflow directory.
 
 [Ownership audit and acceptance criteria](docs/architecture/COMPUTE_OWNERSHIP.md) · [Binary channel](https://github.com/sabbirimon/hyperl-releases)

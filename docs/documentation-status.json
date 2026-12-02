@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "14f7931573e266df1c4413c0b308776810e4e2a4227b972f9b6bc8330487b56c"
+      "sha256": "06b927be11fd1169bd0afa8fb5b699469eb1d013dd39612a91758a0645239fff"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -407,7 +407,7 @@
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
-      "sha256": "cdb72469d779f9afe036c8e3d8274f0d8dd441c357e8ef83c13c37ddff29b0e5"
+      "sha256": "e0e31041cb941e2c10dc9642e2f6d4fa074e6fb871629a7b72de7de5c3cb6f27"
     },
     {
       "path": "docs/architecture/COMPUTE_ROUTES.md",
