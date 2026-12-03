@@ -1,5 +1,8 @@
 # Meshlit full app guide and configuration tutorial
 
+**Public Studio downloads.** Version 2.0.50 packages the desktop sandbox extension and an ARM64 Android debug preview. The private development build also contains features outside that public release. Choose your intended edition before updating. [Public release and checksums](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.50-studio.1) · [Public user guide](https://github.com/sabbirimon/meshlit/blob/v2.0.50-studio.1/docs/USER_GUIDE.md#run-a-local-sandbox-task-in-studio-2050)
+
+
 From General Chat, choose **+ → Create and export → Run a sandbox task** on desktop or **+ → Tools and workspaces → Task sandbox** on experimental Android builds. Count a draft, summarize a numeric series or compare two sets of predictions on labelled examples. [Task examples, limits and cancellation](architecture/SANDBOX_TASKS.md)
 
 Open **Chat tools and permissions → Choose tools and permissions** beside the Android composer. Tools are grouped under **Saved information**, **Internet access**, **On this phone**, and **Agents and connected devices**. Tap a tool label with the info symbol for its purpose and required grants. Hover over the row or move keyboard focus to the label to preview the same details. Help works for disabled tools. Use the separate switch to select a group, then **Save** to apply it to this chat. **Cancel** discards the draft. Quick switches under **Add to chat → Conversation access** apply immediately.

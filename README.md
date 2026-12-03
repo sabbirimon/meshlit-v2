@@ -39,6 +39,8 @@ The private Maven artifact `com.meshlit:meshlit-sdk:0.1.0-alpha03` supports eigh
 
 ## Download Studio
 
+For the public sandbox release, use [Studio 2.0.50 downloads and checksums](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.50-studio.1). The public release contains the Android ARM64 preview and desktop VSIX. This repository tracks the private edition.
+
 The public full desktop installers are **v2.0.49-studio.2**. The later **.5** release supplies the updated Studio extension, and **.4** supplies the Android preview. The private checkout descends from .5. Each release provides asset checksums. [Release notes and checksums](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.2)
 
 | Platform | Download | Package |
