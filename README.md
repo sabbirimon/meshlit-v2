@@ -4,18 +4,50 @@ Run a local model on your phone, open a coding workspace on your desktop, or ask
 
 [Download Studio](#download-studio) · [First local chat](#first-local-chat) · [GUI guide](docs/GUI_WORKFLOWS.md) · [Build from source](#build-and-run) · [Feature map](FEATURE_MAP.md)
 
-![Meshlit Studio chat routes. A request from the composer can use a local model, a connected provider, or a tool on an approved device.](docs/assets/studio-chat-routes.svg)
+![General Chat in Meshlit Studio with the blue tree logo, model selector and message composer.](docs/desktop/evidence/studio-chat-home.png)
+
+## Start in General Chat
+
+The private native Studio build uses the blue tree logo and opens the message composer on launch, including on a fresh profile. Type a draft immediately. **Choose your first model** opens optional setup. **Return to chat** keeps your draft. Choose **Open coding IDE** when you want a separate project window. From a source checkout with the native suite staged, run `scripts/launch-studio-dev.sh` for chat, or `scripts/launch-studio-dev.sh --workspace /path/to/project` for the IDE. [Native launch guide](docs/desktop/FULL_STUDIO.md) · [Shipped logo and chat baseline](docs/desktop/evidence/studio-chat-release-baseline.json)
+
+| From the composer | What you can do |
+| --- | --- |
+| **+** | Expand message and attachment tools, creation and export, models and devices, or chat preferences. Each action shows its effect before you select it. |
+| **Chat access** | Review automatic searches and named-model access for this chat. Under **Studio permissions**, inspect saved permissions for file reads, sharing with providers, voice and desktop app control. |
+| **Chat access → Studio permissions → Find any Studio setting** | Search the five native Studio dashboards. Alternatively type `/settings microphone` in the composer. Select a result to review its control and current availability. |
+| **Agent-assisted settings** | An agent with the Studio tools can call `meshlit_inspect_settings` to inspect groups and current permissions, then `meshlit_review_setting` to open a particular control. You apply the change in Studio. |
+
+[See the permissions menu on a narrow screen](docs/desktop/evidence/studio-chat-permissions.png) · [See how chat requests reach a model or paired device](docs/assets/studio-chat-routes.svg)
+
+## Pair a device or check for Studio updates
+
+From **+ → Models and devices → Pair a device**, open **Invite a device** on the receiving Studio and **Join with an invitation** on the other device. The invitation expires in two minutes. The client pins the host's full key and the host owner reviews the request. Choose a saved peer to manage model sharing separately. [Pairing design and recovery](docs/architecture/DEVICE_PAIRING_V2.md)
+
+Open **Chat access → Studio permissions → Meshlit updates** to check official release announcements and read the patch notes. On a desktop configured with a trusted patch signing key, Studio can stage an eligible patch for the next launch and roll it back. Private teams can distribute signed patches through a mounted private inbox. The default private build reads public announcements and keeps its private code. On Android, app updates are available from chat settings on supported sideload builds. Installing a newer APK requires a matching package, signing identity and a higher Android version code, followed by Android's installer confirmation. [Desktop patch qualification](docs/desktop/evidence/studio-private-patch-rollback.json) · [Android release check](docs/architecture/evidence/2026-12-03/android-app-release-check.json)
+
+## Update the compute runtime
+
+In General Chat open **+ → Models and devices → HyperL updates**. On Android open the HyperL runtime manager from the compute workbench. **Check for updates** reads the signed manifest. **Install or update** verifies the binary, notices, ABI and numerical self-test before activating it. Enable **Install signed updates automatically** to update while the manager or a supported workbench is active. The foreground check has a six-hour cooldown. **Roll back** works offline and holds the restored version until a newer eligible release or a manual reinstall. [Update behavior and recovery](docs/hyperl/PORTABLE_UPDATES.md)
+
+## Run an offline sandbox task
+
+From **+ → Create and export → Run a sandbox task**, or with `/sandbox`, count text, summarize numbers, or compare baseline and candidate predictions against the same labelled examples. On Android open **+ → Tools and workspaces → Task sandbox**. The fixed WebAssembly guest runs locally with no host imports. Studio agents can invoke the same tasks. [Inputs, isolation and the self-rewriting paper](docs/architecture/SANDBOX_TASKS.md)
+
+## Android developer SDK
+
+The private Maven artifact `com.meshlit:meshlit-sdk:0.1.0-alpha03` supports eight tensor recipes, approved direct and relay routes, and durable recovery of saved jobs. A separate sample built offline against the published artifact. The Galaxy A20s and AQUOS R7 each served as client, relay and terminal. Both recovered the same stored dot product of 16 after process restarts. [Integration guide](meshlit-sdk/README.md) · [Build hashes](docs/architecture/evidence/2026-12-03/sdk-alpha03-artifacts.json)
 
 ## Download Studio
 
-Choose a package from the **v2.0.49-studio.2 preview**. The release includes a SHA-256 checksum for each download. [Release notes and checksums](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.2)
+The public full desktop installers are **v2.0.49-studio.2**. The later **.5** release supplies the updated Studio extension, and **.4** supplies the Android preview. The private checkout descends from .5. Each release provides asset checksums. [Release notes and checksums](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.2)
 
 | Platform | Download | Package |
 | --- | --- | --- |
 | Windows x64 | [Windows installer](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Studio-Windows-X64-Setup.exe) | Single setup executable |
 | macOS | [Apple Silicon](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Studio-macOS-ARM64.tar.gz) · [Intel](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Studio-macOS-X64.tar.gz) | Extract the archive and open Meshlit.app |
 | Linux x64 | [Linux archive](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Studio-Linux-X64.tar.gz) | Extract the directory and run Meshlit |
-| Android ARM64 | [Android APK](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.2/Meshlit-Android-arm64-debug.apk) | Debug-signed preview for physical phones |
+| Studio desktop extension | [Tree-logo Studio extension, .5](https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.5) | Public VSIX update for the native Studio build |
+| Android ARM64 | [Android APK](https://github.com/sabbirimon/meshlit/releases/download/v2.0.49-studio.4/Meshlit-Android-arm64-debug.apk) | Debug-signed preview for physical phones |
 
 ## First local chat
 

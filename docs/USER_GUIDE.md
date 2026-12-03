@@ -1,5 +1,9 @@
 # Meshlit full app guide and configuration tutorial
 
+Open **Chat tools and permissions → Choose tools and permissions** beside the Android composer. Tools are grouped under **Saved information**, **Internet access**, **On this phone**, and **Agents and connected devices**. Tap a tool label with the info symbol for its purpose and required grants. Hover over the row or move keyboard focus to the label to preview the same details. Help works for disabled tools. Use the separate switch to select a group, then **Save** to apply it to this chat. **Cancel** discards the draft. Quick switches under **Add to chat → Conversation access** apply immediately.
+
+Open **Chat tools and permissions → Meshlit app updates** beside the Android composer, or go to **Settings → Guide and tutorial → Meshlit app updates**. Select **Check for updates** to query the public Meshlit release list. The result shows the tag, APK size, date and SHA-256. For a newer candidate, **Download and verify APK** checks the bytes, installed package, certificate and Android build number. **Open Android installer** hands the verified update to Android for your confirmation. Enable **Check daily while Meshlit is open** to refresh release metadata once a day while the app is visible. The app saves this preference and the last result. You choose whether to download and verify a candidate, then separately open the Android installer. Play review and Core builds use their original distribution channel. Older public releases cannot replace this private checkpoint.
+
 [Desktop and Android GUI guide](GUI_WORKFLOWS.md) · [Meshlit operating rules](RULEBOOK.md)
 
 ## Current Chat settings and remaining features — 2026-11-06

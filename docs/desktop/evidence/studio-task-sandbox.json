@@ -1,0 +1,102 @@
+{
+  "scope": "Three original inputs, one fresh worker per task. Shared import-free guest and marshal code in Node/Chromium. Times include worker startup, initialization, and return on a busy host; no throughput claim.",
+  "vsixSha256": "1e5e7daad9aeca8d5c46d1b8c2265840c8ec6360572cc948049f345bc8609a96",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "architecture": "x64",
+  "chromium": "158.0.8127.107",
+  "guestSha256": "d00ede9c09348bc6d0e5330fe232da3e9fc51c4aa654e97f1d7185f975e7f415",
+  "guestBytes": 2322,
+  "wasmImports": [],
+  "exportedNames": [
+    "memory",
+    "input_ptr",
+    "result_ptr",
+    "text_stats",
+    "paired_scores",
+    "numeric_stats"
+  ],
+  "memoryGrowthRejected": true,
+  "limits": {
+    "maxInputBytes": 262144,
+    "maxItems": 8192,
+    "maxLabelBytes": 2048,
+    "guestMemoryBytes": 327680,
+    "maxConcurrent": 2,
+    "defaultTimeoutMs": 10000,
+    "maxTimeoutMs": 30000
+  },
+  "browserCancellation": "AbortError",
+  "externalRequests": 0,
+  "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  "desktop": {
+    "text-stats": {
+      "value": {
+        "utf8Bytes": 24,
+        "characters": 13,
+        "words": 3,
+        "lines": 2
+      },
+      "workerAndTaskMs": 511.1
+    },
+    "paired-scores": {
+      "value": {
+        "count": 2,
+        "baselineCorrect": 1,
+        "candidateCorrect": 2,
+        "improved": 1,
+        "regressed": 0,
+        "baselineAccuracy": 0.5,
+        "candidateAccuracy": 1,
+        "accuracyDelta": 0.5
+      },
+      "workerAndTaskMs": 662.9
+    },
+    "numeric-stats": {
+      "value": {
+        "count": 5,
+        "min": 6,
+        "mean": 12,
+        "median": 10,
+        "p95": 21,
+        "max": 21
+      },
+      "workerAndTaskMs": 548.4
+    }
+  },
+  "browser": {
+    "text-stats": {
+      "value": {
+        "utf8Bytes": 24,
+        "characters": 13,
+        "words": 3,
+        "lines": 2
+      },
+      "workerAndTaskMs": 139.5
+    },
+    "paired-scores": {
+      "value": {
+        "count": 2,
+        "baselineCorrect": 1,
+        "candidateCorrect": 2,
+        "improved": 1,
+        "regressed": 0,
+        "baselineAccuracy": 0.5,
+        "candidateAccuracy": 1,
+        "accuracyDelta": 0.5
+      },
+      "workerAndTaskMs": 128.4
+    },
+    "numeric-stats": {
+      "value": {
+        "count": 5,
+        "min": 6,
+        "mean": 12,
+        "median": 10,
+        "p95": 21,
+        "max": 21
+      },
+      "workerAndTaskMs": 116.1
+    }
+  }
+}

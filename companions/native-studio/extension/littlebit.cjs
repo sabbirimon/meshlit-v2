@@ -1,6 +1,19 @@
 'use strict';
 const path=require('node:path');
 const {execFile}=require('node:child_process');
+const profiles = {
+    compact: {objective: 'accuracy', ranks: '64,128,160', target: 0.15, bpw: 1.5},
+    quality: {objective: 'accuracy', ranks: '128,192', target: 0.10, bpw: 4},
+};
+function tuningPolicy(cfg) {
+    const preset = cfg.get('tuningPreset', 'custom');
+    if (preset === 'custom') return {
+        target: cfg.get('maxRelativeError', 0.2), bpw: cfg.get('maxBitsPerWeight', 1.5),
+        ranks: cfg.get('ranks', '8,32,64,128'), objective: cfg.get('objective', 'latency'),
+    };
+    if (!Object.hasOwn(profiles, preset)) throw Error('Unknown tuning preset');
+    return profiles[preset];
+}
 function execute(python,args,input,signal,timeout=120000){
     return new Promise((resolve,reject)=>{
         const child=execFile(python,['-I','-m',...args],{cwd:path.dirname(python),timeout,
@@ -40,8 +53,7 @@ async function run(vscode,convert,tune=false){
             const validation=await choose('Select separate validation activation rows (JSON)');
             if(!validation)return;
             if(calibration===validation)throw Error('Choose distinct calibration and validation files');
-            const target=cfg.get('maxRelativeError',0.2), bpw=cfg.get('maxBitsPerWeight',1.5);
-            const ranks=cfg.get('ranks','8,32,64,128'), objective=cfg.get('objective','latency');
+            const {target,bpw,ranks,objective}=tuningPolicy(cfg);
             args=['hyperl.littlebit_tune',pick[0].fsPath,out.fsPath,layer,'--calibration',calibration,
                 '--validation',validation,'--objective',objective,'--ranks',ranks,'--target-error',String(target),'--max-bpw',String(bpw)];
             const auditChoice=await vscode.window.showQuickPick(['Check a third held-out set','Use the validation set only'],

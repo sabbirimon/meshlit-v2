@@ -1,0 +1,22 @@
+{
+  "repository": "sabbirimon/meshlit",
+  "source": "GitHub public Releases API",
+  "releaseCount": 12,
+  "privateSourceCheckpoint": "2026-12-03T06:29:29Z",
+  "arm64-v8a": {
+    "tag": "v2.0.49-studio.4",
+    "filename": "Meshlit-Android-arm64-debug.apk",
+    "bytes": 579194519,
+    "sha256": "8666cedf844156a059b14806e270d586f0ce47595644f003cb77ba3e03c8d695",
+    "publishedAt": "2026-11-24T15:05:06Z",
+    "eligibleToDownload": false
+  },
+  "x86_64": {
+    "tag": "v2.0.0-beta.4",
+    "filename": "Meshlit-v2-build43-x86_64.apk",
+    "bytes": 563040798,
+    "sha256": "f151c8898737fa84b2f2d4d7555032dd8a63e730e25b41f418b6ec5af09d3e60",
+    "publishedAt": "2026-10-24T02:34:59Z",
+    "eligibleToDownload": false
+  }
+}

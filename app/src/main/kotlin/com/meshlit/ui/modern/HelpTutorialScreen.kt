@@ -63,6 +63,7 @@ private val tutorialSteps=listOf(
                 Text("${read.size} of ${tutorialSteps.size} lessons marked as read. This tracks reading, not successful device/model execution.")
                 Button(onClick={full=true}){Text("Open full illustrated manual")}
             }}}
+            item { AndroidAppUpdatePanel() }
             tutorialSteps.forEachIndexed{index,step->item{Card{Column(Modifier.padding(T.large),verticalArrangement=Arrangement.spacedBy(T.small)){
                 Text("${index+1}. ${step.title}",style=MaterialTheme.typography.titleMedium);Text(step.instruction)
                 Row{OutlinedButton(onClick={destination=step.destination}){Text("Open section")};Checkbox(step.id in read,onCheckedChange={checked->scope.launch(Dispatchers.IO){val next=if(checked) read+step.id else read-step.id;if(prefs.edit().putStringSet("read",next).commit())read=next}});Text("Read")}

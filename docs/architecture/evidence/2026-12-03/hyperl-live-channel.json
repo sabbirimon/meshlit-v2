@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-03",
+  "client": "Chromium on Intel macOS, fresh profile",
+  "result": "Signed release 0.1.0 available.",
+  "requests": [
+    "https://raw.githubusercontent.com/sabbirimon/hyperl-releases/main/stable.json"
+  ],
+  "automaticEnabled": false
+}

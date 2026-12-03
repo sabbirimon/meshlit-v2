@@ -98,3 +98,30 @@ test('MeshCoin verifies signed blocks, retry-safe keeper allocations and individ
     }finally{restored.close();}
 
 });
+
+test('one-time invitations pin the host and survive no replay, replacement or revoked approval',async t=>{
+    const {readInvitation}=require('./device-invitation.cjs');
+    const a=peer(t), b=peer(t);
+    b.service.hooks.accepting=()=>false;
+    await b.service.start({host:'127.0.0.1',advertise:false});
+    const issue=()=>b.service.invitations.issue(b.identity.key,b.identity.node);
+    const raw=issue(), invite=readInvitation(raw);
+    const dest={key:invite.key,id:invite.id,host:'127.0.0.1',port:b.service.port};
+    const request={op:'pairV2',node:a.identity.node,name:'Client',ticket:invite.ticket};
+    const call=(msg,route=dest)=>a.service.call(route,msg,AbortSignal.timeout(10000));
+    await assert.rejects(call({...request,op:'pair'}),/session/);
+    await assert.rejects(call({...request,ticket:'wrong'}),/single-use/);
+    await assert.rejects(call(request,{...dest,key:a.identity.key}),/identity changed/);
+    assert.throws(()=>readInvitation(raw+'&exp=1'));
+    assert.throws(()=>readInvitation(raw,invite.expires));
+    const result=await call(request);
+    assert.equal(result.protocol,2);assert.equal(result.key,invite.key);assert.equal(result.node,invite.node);
+    assert.equal(b.saved.get(a.identity.key).identityOnly,false);
+    await assert.rejects(call(request),/single-use/);
+    const old=readInvitation(issue());issue();
+    await assert.rejects(call({...request,ticket:old.ticket}),/single-use/);
+    const fresh=readInvitation(issue());
+    b.service.hooks.approve=async()=>{b.service.invitations.cancel();return true;};
+    await assert.rejects(call({...request,ticket:fresh.ticket}),/cancelled/);
+    assert.equal((await call({op:'identity'})).identity.device,invite.id);
+});

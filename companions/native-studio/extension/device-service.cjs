@@ -8,6 +8,7 @@ const os = require('node:os');
 const {once} = require('node:events');
 const {credentials,deviceId,socketKey} = require('./device-tls.cjs');
 const {discover} = require('./device-lan.cjs');
+const {Invitations} = require('./device-invitation.cjs');
 const MAX_FRAME = 256 * 1024;
 function line(socket,value) {return socket.write(JSON.stringify(value)+'\n');}
 async function* frames(socket) {
@@ -31,7 +32,7 @@ class Devices {
         this.session=crypto.randomUUID();this.startedAt=new Date().toISOString();
         this.name=os.hostname().slice(0,128);this.node=identity.node;
         this.hooks=hooks;this.nearby=new Map();this.sockets=new Set();this.pendingApproval=false;
-        this.lastPrompt=new Map();
+        this.lastPrompt=new Map();this.invitations=new Invitations();
     }
     async start({host='0.0.0.0',advertise=true}={}) {
         this.server=tls.createServer({...this.tls,minVersion:'TLSv1.3',requestCert:true,rejectUnauthorized:false,handshakeTimeout:5000},
@@ -50,7 +51,7 @@ class Devices {
         return {application:'bd.com.imon.meshlit.studio',version:require('./package.json').version,
             node:this.node,contributor:walletId(this.key),device:this.id,session:this.session,startedAt:this.startedAt};
     }
-    known(key) {return this.hooks.peers().find(p=>p.key===key);}
+    known(key) {return this.hooks.peers().find(p=>p.key===key && !p.identityOnly);}
     async serve(socket) {
         this.sockets.add(socket);socket.on('error',()=>{});
         const controller=new AbortController();
@@ -63,20 +64,27 @@ class Devices {
             for await(const msg of frames(socket)) {
                 clearTimeout(first);
                 const peer=this.known(key);
-                if(msg.op==='pair'){
+                if(msg.op==='pair'||msg.op==='pairV2'){
                     if(!/^[a-f0-9-]{36}$/i.test(msg.node)||typeof msg.name!=='string'||!msg.name||msg.name.length>128||/[\x00-\x1f]/.test(msg.name))throw Error('Invalid device');
-                    if(!peer) {
+                    const mutual=msg.op==='pairV2';
+                    if(key===this.key)throw Error('Choose a different device.');
+                    if(peer?.node && peer.node!==msg.node)throw Error('Saved device identity changed.');
+                    if(!peer || mutual) {
                         const now=Date.now();
                         for(const [k,t] of this.lastPrompt)if(t+60000<now)this.lastPrompt.delete(k);
-                        if(!this.hooks.accepting()||this.pendingApproval||this.lastPrompt.has(key)||this.lastPrompt.size>=8)throw Error('Open Devices on the receiving computer and retry');
-                        this.lastPrompt.set(key,now);this.pendingApproval=true;
+                        if(this.pendingApproval || (!mutual && (!this.hooks.accepting()||this.lastPrompt.has(key)||this.lastPrompt.size>=8)))
+                            throw Error('Ask the owner to open a pairing session and retry.');
+                        const invitation=mutual?this.invitations.claim(msg.ticket):undefined;
+                        if(!mutual)this.lastPrompt.set(key,now);this.pendingApproval=true;
                         try {
                             if(!await this.hooks.approve(msg.name,id))throw Error('Pairing declined');
                             controller.signal.throwIfAborted();
-                            await this.hooks.save({key,node:msg.node,name:msg.name});
+                            if(mutual)this.invitations.consume(invitation);
+                            else if(!this.hooks.accepting())throw Error('Pairing session closed before approval.');
+                            await this.hooks.save({key,node:msg.node,name:msg.name,identityOnly:false});
                         } finally {this.pendingApproval=false;}
                     }
-                    line(socket,{ok:true,name:this.name,node:this.node});
+                    line(socket,{ok:true,name:this.name,node:this.node,...(mutual?{protocol:2}:{})});
                     this.hooks.audit?.('pair.verified',key);
                 }else{
                     if(!peer)throw Error('Pair this device first');
@@ -128,6 +136,6 @@ class Devices {
         const id=deviceId(peer.key);const recent=this.nearby.get(id);
         return {...(recent&&Date.now()-recent.seen<15000?recent:{}),id,key:peer.key,name:peer.name};
     }
-    stop(){this.stopDiscovery?.();this.relay?.stop();for(const s of this.sockets)s.destroy();this.server?.close();}
+    stop(){this.invitations.cancel();this.stopDiscovery?.();this.relay?.stop();for(const s of this.sockets)s.destroy();this.server?.close();}
 }
 module.exports={Devices};

@@ -132,7 +132,7 @@ import java.io.File
             item{Text("Encrypted datasets",style=MaterialTheme.typography.titleLarge)
                 if(Build.VERSION.SDK_INT>=26) HyperLDatasetPanel(control,allowed,::start)
                 else Text("Dataset storage requires Android 8/API 26. CPU and source tools remain available on Android 7.")}
-            item{Text("Admission estimates do not reserve memory. The runtime manager contacts the release channel when you choose Install or update. Selected document providers may synchronize imports/exports to their own servers. Native elapsed time includes JNI copies; it is not model token speed.",style=MaterialTheme.typography.bodySmall)}
+            item{Text("Admission estimates do not reserve memory. Checking or installing contacts the signed release channel. Opt-in automatic updates also check while the manager is open or a portable recipe starts in the foreground. Selected document providers may synchronize imports/exports to their own servers. Native elapsed time includes JNI copies; it is not model token speed.",style=MaterialTheme.typography.bodySmall)}
         }
     }
 }

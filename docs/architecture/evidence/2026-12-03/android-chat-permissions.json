@@ -1,0 +1,23 @@
+{
+  "scope": "Shared Android composer Compose instrumentation. No tools or permissions were granted outside the isolated test state.",
+  "tests": [
+    "touch help for a disabled tool without changing its selection",
+    "pointer hover and keyboard focus, with a separate switch action",
+    "four purpose headings in the real conversation settings sheet and draft cancellation",
+    "separate Autopilot confirmation and cancellation"
+  ],
+  "devices": {
+    "AQUOS R7": {
+      "meshlitV1": {
+        "testsPassed": 4,
+        "reportedTestSeconds": 6.234,
+        "apkSha256": "54d32d828b0e1813f688f11795086721f1269dd8fcc13aa47acd852eea405251"
+      },
+      "meshlitV2": {
+        "testsPassed": 4,
+        "reportedTestSeconds": 6.168,
+        "apkSha256": "2437c2fab9d8eb191d5674d5c55cb70bb7703888305f582bdf0fe71cd3573278"
+      }
+    }
+  }
+}

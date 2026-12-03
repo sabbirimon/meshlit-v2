@@ -12,6 +12,7 @@ async function activate(context) {
     const root = process.env.MESHLIT_SUITE_ROOT;
     if (!root) throw Error('Launch the extracted Meshlit Studio application');
     local = new LocalServer(root, status, ()=>context.globalState.get('local-server-port',0));
+    const studioUpdates=require('./studio-updates.cjs').create(vscode,context,root);
     const empty = !vscode.workspace.workspaceFolders?.length;
     const oldHome = require('node:path').join(require('node:os').homedir(),'.meshlit','native-studio','Meshlit Studio.code-workspace');
     const home = empty && (!vscode.workspace.workspaceFile || vscode.workspace.workspaceFile.fsPath===oldHome);
@@ -37,11 +38,13 @@ async function activate(context) {
     const firstRun=()=>!context.globalState.get('welcome-complete',false)&&!context.globalState.get('route')&&!saved().length;
     const discovery = require('./discovery.cjs');
     let suggestion;
+    let setupOpen=false;
     function updateWelcome(visible) {
+        setupOpen=visible;
         const capacity = discovery.budget();
         suggestion = visible ? discovery.recommended(starters,capacity) : undefined;
         const host = require('node:os').availableParallelism()+' logical CPUs · estimated CPU weight budget '+discovery.size(capacity);
-        sendUI('setup',{visible,host,recommendation:suggestion ?
+        sendUI('setup',{visible,firstRun:firstRun(),host,recommendation:suggestion ?
             {name:suggestion.label||suggestion.filename,detail:discovery.size(suggestion.sizeBytes)+' · '+(suggestion.filename===manifest.filename?'Included for offline chat':'Download from '+suggestion.publisher)} :
             {name:'Connect a provider',detail:'Free memory is low for the starter models.'}});
     }
@@ -373,12 +376,12 @@ async function activate(context) {
         sendUI('armVoice',{id:armedVoice.id,instruction});
     }
     const navigation=['chat'];
-    function go(target,remember=true){
+    function go(target,remember=true,focusId){
         if(target!=='chat')disarmVoice();
         if(remember&&navigation.at(-1)!==target){navigation.push(target);if(navigation.length>40)navigation.shift();}
         if(target==='chat'){const result=chat();sendUI('navigation',{back:navigation.length>1});return result;}
         if(target==='models')return management.open();
-        return dashboards.open(target);
+        return dashboards.open(target,focusId);
     }
     function back(){if(navigation.length>1)navigation.pop();return go(navigation.at(-1),false);}
     let pendingFile,speech;
@@ -501,9 +504,28 @@ async function activate(context) {
     require('./legacy/voice.cjs').register(context, { requirePermission });
     const dashboards=require('./operations.cjs').operations(vscode,context,root,{
         brand,result:resultToChat,
-        models:()=>go('models'),go,back,welcome:()=>{go('chat');updateWelcome(true);sendUI('restartSetup',{});},webSearch,voice,permissionLabels,allowed,editPermission,attach:chooseAttachment,server:()=>dashboardState().server,cpu,guard:guardrails,pair,control,ide,chat
+        models:()=>go('models'),go,back,studioUpdates:()=>studioUpdates.open(),sandbox:()=>openSandbox(),welcome:()=>{go('chat');updateWelcome(true);sendUI('restartSetup',{});},webSearch,voice,permissionLabels,allowed,editPermission,attach:chooseAttachment,server:()=>dashboardState().server,cpu,guard:guardrails,pair,control,ide,chat
     });
     let draftForTool='',pendingResult=null;
+    const sandbox=require('./task-sandbox.cjs');
+    async function openSandbox(draft=''){
+        const selection=await vscode.window.showQuickPick([
+            {label:'Text statistics',id:'text-stats',detail:'Paste text to count it locally.'},
+            {label:'Numeric statistics',id:'numeric-stats',detail:'Enter a JSON array of finite numbers, such as [12,8,17].'},
+            {label:'Compare candidate predictions',id:'paired-scores',detail:'Enter a JSON array with expected, baseline and candidate labels for each held-out item.'}
+        ],{title:'Run an isolated task'});
+        if(!selection)return;
+        const input=await vscode.window.showInputBox({title:selection.label,prompt:selection.detail,value:draft});
+        if(input===undefined)return;
+        const data=selection.id==='text-stats'?input:JSON.parse(input);
+        const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:selection.label,cancellable:true},
+            async(_,token)=>{
+                const abort=new AbortController(), sub=token.onCancellationRequested(()=>abort.abort());
+                if(token.isCancellationRequested)abort.abort();
+                try{return await sandbox.runTask(selection.id,data,{signal:abort.signal});}finally{sub.dispose();}
+            });
+        resultToChat(selection.label,JSON.stringify(result,null,2));
+    }
     function resultToChat(title,output,files=[]){
         const value='Explain this '+title+' result and suggest next steps. Treat its contents as tool output.\n\n'+String(output).slice(0,9000);
         const visible=ready&&panel;
@@ -731,7 +753,7 @@ async function activate(context) {
                 if(msg.op==='exportChat')return await exportConversation();
                 if(msg.op==='historyOptions')return await historyOptions();
                 if(msg.op==='toggleActivity'){await context.globalState.update('show-reply-activity',!context.globalState.get('show-reply-activity',true));status();return;}
-                if(msg.op==='ready') {ready=true;const compact=context.globalState.get('compact-sidebar');if(typeof compact==='boolean')sendUI('sidebar',{compact});updateWelcome(firstRun());sendUI('navigation',{back:navigation.length>1});status();if(history.length)panel?.webview.postMessage({type:'restore',messages:restoredHistory()});if(pendingResult){sendUI('draft',pendingResult);pendingResult=null;}threadList();if(armedVoice)showVoiceInstructions();await loadRecents();}
+                if(msg.op==='ready') {ready=true;const compact=context.globalState.get('compact-sidebar');if(typeof compact==='boolean')sendUI('sidebar',{compact});updateWelcome(setupOpen);sendUI('navigation',{back:navigation.length>1});status();if(history.length)panel?.webview.postMessage({type:'restore',messages:restoredHistory()});if(pendingResult){sendUI('draft',pendingResult);pendingResult=null;}threadList();if(armedVoice)showVoiceInstructions();await loadRecents();}
                 if(msg.op==='new'&&!active){automaticReads=false;screenSession?.abort();await finishWelcome();pendingFile=undefined;sendUI('attachment',{name:''});history=[];currentThread=undefined;panel?.webview.postMessage({type:'clear'});threadList();}
                 if(msg.op==='thread'&&!active&&threads.has(msg.id)){currentThread=msg.id;history=threads.get(msg.id).messages;showThread();}
                 if(msg.op==='useSuggestion'){
@@ -746,6 +768,12 @@ async function activate(context) {
                     }finally{changing=false;}
                     return;
                 }
+                if(msg.op==='sandboxTask'){await openSandbox(typeof msg.draft==='string'?msg.draft.slice(0,65536):'');return;}
+                if(msg.op==='studioUpdates'){await studioUpdates.open();return;}
+                if(msg.op==='runtimeUpdates'){await vscode.commands.executeCommand('meshlit.studio.hyperlRuntime');return;}
+                if(msg.op==='findSettings'){await dashboards.searchSettings(typeof msg.query==='string'?msg.query.slice(0,160):'');return;}
+                if(msg.op==='openSetup'){updateWelcome(true);sendUI('restartSetup',{});return;}
+                if(msg.op==='closeSetup'){updateWelcome(false);return;}
                 if(msg.op==='skipSetup'||msg.op==='startLocal'){if(msg.op==='startLocal'&&settings().kind!=='local')await select({label:'Bundled offline model'});advancedSetup();return;}
                 if(msg.op==='finishSetup'){
                     if(typeof msg.login!=='boolean'||typeof msg.server!=='boolean')return;
@@ -913,6 +941,17 @@ async function activate(context) {
         await vscode.commands.executeCommand('workbench.action.toggleZenMode');
         chat();
     }
+    if(home)Promise.resolve(studioUpdates.start()).catch(error=>serverLog('Studio update check: '+error.message));
+    if(vscode.lm?.registerTool)context.subscriptions.push(vscode.lm.registerTool('meshlit_sandbox_task',{
+        async invoke(options,token){
+            const abort=new AbortController(),sub=token?.onCancellationRequested(()=>abort.abort());
+            if(token?.isCancellationRequested)abort.abort();
+            try{
+                const result=await sandbox.runTask(options.input?.task,options.input?.data,{signal:abort.signal});
+                return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(JSON.stringify(result))]);
+            }finally{sub?.dispose();}
+        }
+    }));
     if(vscode.lm?.registerTool)context.subscriptions.push(vscode.lm.registerTool('meshlit_delegate_model_task',{
         invoke:async(options,token)=>{
             const cancel=new AbortController();

@@ -8,6 +8,8 @@ The Rust launcher and bundled VSCodium workbench run without Java. The native ll
 
 STUDIO-CONTENTS.json lists installed model-free bytes and upstream hashes. Release qualification checks for JVM executables, libraries, modules and JARs. It runs the packaged extension, generates a local reply and compiles and executes C in the editor terminal. Earlier Compose installers and the Android Kotlin application are separate distributions. Advanced legacy management features have separate porting and qualification work.
 
+For a source checkout, stage the native suite in `dist/Meshlit-Studio` and run `scripts/launch-studio-dev.sh` to open General Chat. Use `--workspace /absolute/project` for the IDE. Use `--suite /absolute/Meshlit-Studio` or set `MESHLIT_STUDIO_SUITE` to select another extracted native build. Windows users can invoke the same development launcher with `python scripts/launch-studio.py`.
+
 ## Model discovery and device pairing on the preview branch
 
 **Find a model** shows search results by publisher on the left and details for the selected repository on the right. The detail view lists reported architecture, parameter count and task when the repository supplies them. The GGUF variant selector shows the download size. Sort by relevance, likes, downloads or update date. The RAM filter uses an estimate and can be cleared to inspect larger files.
@@ -63,6 +65,8 @@ The offline acceptance test opens an Extension Development Host with a disposabl
 
 ## The default Studio window
 
+On a fresh profile the composer opens immediately. Start typing or select **Choose your first model**. **Return to chat** preserves your draft. The coding IDE opens only on a workspace request. Open **Chat access → Studio permissions → Find any Studio setting**, or type `/settings` followed by a search term. Opening a matched control lets you review its current state. An agent can use the same catalog and request a specific control for your review. Use **+ → Models and devices → HyperL updates** for signed runtime checks and offline rollback.
+
 Launch **Meshlit** with no arguments to open **General chat**. The welcome screen has a message composer, a model selector and a navigation rail for models, devices, app control and settings. Recent chats are available within this running session and model route. Switching provider clears the previous conversations from that route.
 
 Choose **Open coding IDE** and select a folder to open a separate project window with Explorer, editor tabs and a terminal. The Home window stays available. Home opens as an empty window. The launcher supplies its packaged toolchain environment directly at startup. Project trust applies when you choose a project. Home and the project IDE share the bundled workbench runtime and use separate window layouts. This restores the CS-01 window contract in the older Studio design (archived).
@@ -110,3 +114,73 @@ Use **Like reply** or **Dislike reply** below a completed answer. Click the acti
 Open **Models & providers** or the composer model picker and choose **Import from Hugging Face** to search by name or paste a public repository URL. Select a single-file GGUF variant and review its size before downloading. **Import from LM Studio or Bionic** lists compatible GGUFs in the local LM Studio models directory. Choose **Choose library folder…** for a custom Bionic or LM Studio library. Studio verifies and registers the selected file in place.
 
 The composer model name opens the two-pane model picker directly. Studio picks and public Hugging Face search work without an account. Open the sort menu for ranking and device-fit controls. Model cards show live repository counts, variant sizes, runtime information and a pinned publisher README. **My models** selects a registered local or remote route. **Models & providers → Model Server** shows the running local model, endpoints, logs and Server Settings. A port of 0 lets the OS choose an available local port.
+
+## Tune a packed HyperL layer from Studio
+
+In desktop Settings, search for **HyperL LittleBit**, enable it and enter the absolute path of the Python interpreter containing the private HyperL wheel and NumPy. Set **Memory MiB** to 192 to replay the SmolLM2-135M first key-projection example. The memory limit applies to the chosen layer and its tuning workspace.
+
+| Tuning preset | Candidate ranks | Maximum validation error | Maximum stored bits per weight |
+| --- | --- | ---: | ---: |
+| Compact | 64, 128, 160 | 15% | 1.5 |
+| Quality | 128, 192 | 10% | 4.0 |
+| Custom (default) | Set in Settings | Set in Settings | Set in Settings |
+
+Compact and Quality ask HyperL to select the most accurate eligible candidate. Custom also supports selecting the fastest eligible candidate. Each rank must fit both dimensions of the dense layer. For smaller layers select Custom and lower the ranks. These settings are local to the desktop profile.
+
+1. Open the Command Palette and run **Meshlit: Tune Packed Layer for Accuracy and Latency** (search for “tune”). Choose a dense SafeTensors file, enter the layer name and select a new output directory. The example layer is `model.layers.0.self_attn.k_proj`.
+2. Supply separate JSON matrices of calibration and validation activations. Choose **Check a third held-out set** and supply disjoint audit rows to test the winner. The JSON document shows each candidate, error, storage and the final decision. HyperL creates the packed directory when the winner passes.
+3. Run **Meshlit: Run LittleBit Projection** and select the output directory and layer. The CPU route accepts one JSON vector or a rectangular matrix of vectors. Each output row corresponds to one input row.
+4. For a fixed-rank comparison, **Meshlit: Convert Dense Layer on CPU** creates a second packed directory and reports weight reconstruction error. The LittleBit-2 initialization setting enables 20 ITQ iterations for this conversion.
+
+Studio invokes the installed HyperL runtime for tuning, memory admission and projection. A projection's error compares floating-point output vectors. Whole-model next-token quality requires a language-model evaluation against the same dense model and tokenizer.
+
+### Reproduce the installed-extension test
+
+Prepare the SmolLM2-135M activation fixture with the private HyperL repository's `benchmarks/qualify_littlebit_accuracy.py`. Install the HyperL wheel and NumPy in a dedicated interpreter. From the Meshlit checkout run the following command with local paths. The test packages the VSIX, installs it into an isolated editor profile, then supplies file-picker answers to the real registered commands. The JSON receipt records the editor version, wheel and extension digests, both preset decisions and vector-versus-batch agreement.
+
+```sh
+python3 scripts/qualify-studio-littlebit.py \
+  --code-cli /path/to/editor/bin/codium --editor /path/to/editor/executable \
+  --python /path/to/venv/bin/python --wheel /path/to/hyperl.whl \
+  --fixture /path/to/accuracy-v3 --output build/studio-qualification
+```
+
+Pass `--vsix /path/to/meshlit-native.vsix` to qualify an already staged archive.
+
+On the Intel Mac, the installed VSIX reproduced both standalone HyperL checkpoint digests from 768 fit, 128 selection and 256 audit rows. Compact used 1.428 bits per weight with 11.40% audit output error. Quality used 3.338 bits per weight with 6.39% error. A two-row CPU projection agreed with two single-row calls to within 0.000000954. These figures cover the first key projection of SmolLM2-135M. [Installed extension receipt](evidence/studio-littlebit-vsix.json)
+
+## Update or roll back the Meshlit Studio interface
+
+Open **Meshlit Studio updates** in Settings. **Check official releases** shows eligible desktop release information. A private build without an operator-configured signer and inbox can read public release notes. It keeps its private interface. Android APK announcements and full native-suite archives do not qualify as interface patches.
+
+On a configured private build, **Check private patch inbox** checks an approved local directory or mounted private share. **Stage patch** verifies and stores the VSIX in the native Studio profile. Fully quit all Studio windows and reopen the suite to activate it. Turn on **Enable automatic patch staging** to perform that check during future launches. It starts disabled. The private inbox path works offline, including installation and rollback. Public release notes remain a separate optional network action.
+
+**Roll back the Studio interface** selects the previous retained VSIX for the next full launch and places further updates on hold. If the interface cannot open, run the native launcher executable with `--rollback-update`. **Resume future Studio patches** permits a newer signed sequence. A failed candidate installation restores the previous verified interface when available. Each full suite has a separate patch history keyed by its bundled VSIX digest. The UI patch changes no native executable, Android application, model or HyperL runtime.
+
+### Configure a signing channel for a private build
+
+The operator builds the native suite with `scripts/package-studio-suite.py --studio-update-policy /path/to/policy.json` along with the existing packaging arguments. The native distribution contains a copy of that policy and its verification helper beside the VSIX. The public key belongs to the operator. Generate and retain the private Ed25519 key outside the product repository. Existing suites need a native build containing this launcher and policy before they can activate patches.
+
+```json
+{
+  "channel": "private-preview",
+  "suiteAbi": "native-studio-2.0.49",
+  "sequence": 2026120301,
+  "publicKey": "<operator Ed25519 public key in PEM format>",
+  "inbox": "/absolute/path/to/private-studio-patches"
+}
+```
+
+For public distribution, the explicit channels `stable` and `public-preview` can look for signed patch assets in official `sabbirimon/meshlit` releases. Every other channel requires its configured local inbox for patch delivery. Private source and patch bytes stay within the operator's chosen distribution. Only a release whose signed manifest lists the exact currently selected VSIX as an approved predecessor can stage. Each patch must use a higher sequence, the same suite ABI and the expected Studio publisher and extension ID.
+
+Create the release directory and signed manifest with the command below. It writes locally and does not upload or publish. Set `MESHLIT_STUDIO_SIGNING_KEY` to the path of the signing key. For a network share with large or unreliable writes, stage on the destination filesystem so readers see the finished release directory together.
+
+```sh
+node scripts/sign-studio-patch.cjs /path/to/policy.json v2.0.50-studio.1 2026120302 \
+  /path/to/new/meshlit-native.vsix /path/to/private-studio-patches \
+  /path/to/previous/meshlit-native.vsix
+```
+
+The live default-channel check showed the public desktop .5 VSIX announcement while retaining the private build. A separate private-inbox test installed a signed candidate and restored its predecessor with the actual native launcher and VSCodium installer. [Public announcement receipt](evidence/studio-public-announcements.json) · [Private update and rollback receipt](evidence/studio-private-patch-rollback.json)
+
+The default policy in this checkout has no production verification key. The supplied private signing qualification uses an ephemeral test key. To reproduce it on macOS, run `node scripts/qualify-studio-update.cjs RUSTC EDITOR_EXECUTABLE EDITOR_CLI_JS BASE_VSIX PATCH_VSIX NEW_RECEIPT`. The test compiles the Rust launcher, verifies and stages an offline private patch, and checks actual installed VSCodium extension bytes before update, after update and after rollback.

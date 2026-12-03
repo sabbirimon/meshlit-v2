@@ -44,6 +44,24 @@
         "inputSchema": {"type":"object","properties":{},"additionalProperties":false}
       },
       {
+        "name": "meshlit_sandbox_task",
+        "displayName": "Run a local sandbox task",
+        "modelDescription": "Compute text statistics, numeric statistics or exact-label paired prediction scores in a bounded offline WebAssembly task. Supply data directly.",
+        "inputSchema": {
+          "type":"object","additionalProperties":false,"required":["task","data"],
+          "properties":{
+            "task":{"enum":["text-stats","numeric-stats","paired-scores"],"type":"string"},
+            "data":{"oneOf":[{"type":"string"},{"type":"array","items":{"type":"number"}},{"type":"array","items":{"type":"object","properties":{"expected":{"type":"string"},"baseline":{"type":"string"},"candidate":{"type":"string"}},"required":["expected","baseline","candidate"],"additionalProperties":false}}]}
+          }
+        }
+      },
+      {
+        "name": "meshlit_review_setting",
+        "displayName": "Review a Studio setting with the user",
+        "modelDescription": "Open and focus one control returned by meshlit_inspect_settings. The user can inspect it, change it or dismiss it. Opening a control does not execute it or grant access.",
+        "inputSchema": {"type":"object","properties":{"section":{"type":"string","enum":["management","settings","tools","permissions","cloud"]},"id":{"type":"string","maxLength":64}},"required":["section","id"],"additionalProperties":false}
+      },
+      {
         "name": "meshlit_inspect_settings",
         "displayName": "Inspect Meshlit settings",
         "modelDescription": "List dashboard controls and current availability. Read-only. Does not expose conversations, keys or device identities. Available means the UI action can be invoked. Hardware and provider success require separate checks.",
@@ -121,6 +139,13 @@
           "default": "",
           "scope": "application",
           "description": "Approved ADB serial for the Android CPU stage."
+        },
+        "meshlit.littleBit.tuningPreset": {
+          "type": "string",
+          "enum": ["custom", "compact", "quality"],
+          "default": "custom",
+          "scope": "application",
+          "description": "Custom uses your ranks, objective and limits. Compact tries ranks 64/128/160 with 15% error and 1.5 bits/weight limits. Quality tries ranks 128/192 with 10% error and 4 bits/weight limits. Both presets select the most accurate eligible candidate and respect the memory budget."
         },
         "meshlit.littleBit.maxRelativeError": {
           "type": "number",

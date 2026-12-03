@@ -31,6 +31,9 @@ internal fun StudioInternetPairingScreen(onBack: () -> Unit) {
     var peers by remember { mutableStateOf(emptyList<SavedStudioPeer>()) }
     var hasToken by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    var reviewing by remember { mutableStateOf<StudioInvitation?>(null) }
+    var legacy by remember { mutableStateOf(false) }
     var id by remember { mutableStateOf("") }
     var phoneId by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -64,12 +67,16 @@ internal fun StudioInternetPairingScreen(onBack: () -> Unit) {
             finally { busy = false }
         }
     }
-    fun connect(target: String, prior: SavedStudioPeer?) {
+    fun connect(target: String, prior: SavedStudioPeer?, invitation: StudioInvitation? = null) {
         val entered = token
         act(if (prior == null) "Waiting for approval on the desktop…" else "Verifying the saved desktop…") { saved ->
             val access = entered.ifEmpty { saved.token().orEmpty() }
             require(access.isNotEmpty()) { "Enter the relay access token." }
-            val peer = StudioRelayClient(context).request(STUDIO_RELAY_ORIGIN, access, target, prior?.key, prior == null)
+            if (prior != null && invitation != null) require(prior.key == invitation.key && prior.node == invitation.node) {
+                "The invitation disagrees with the saved desktop identity."
+            }
+            val peer = StudioRelayClient(context).request(STUDIO_RELAY_ORIGIN, access, target,
+                invitation?.key ?: prior?.key, invitation != null || prior == null, invitation)
             val name = peer.name.ifBlank { prior?.name ?: target }
             saved.save(SavedStudioPeer(target, peer.key, peer.node, name), access)
             if (prior == null) "Paired with $name." else "Reconnected to $name. Identity verified."
@@ -82,7 +89,7 @@ internal fun StudioInternetPairingScreen(onBack: () -> Unit) {
     }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text("On the desktop, open Devices, enable pairing and copy its device ID.", style = MaterialTheme.typography.bodyMedium) }
+            item { Text("On the desktop, open Devices and create a single-use invitation. Pairing saves the desktop identity only.", style = MaterialTheme.typography.bodyMedium) }
             item { Text(STUDIO_RELAY_ORIGIN.removePrefix("https://"), style = MaterialTheme.typography.labelLarge) }
             if (phoneId.isNotEmpty()) item {
                 Text("This phone · $phoneId", style = MaterialTheme.typography.bodyMedium)
@@ -97,12 +104,32 @@ internal fun StudioInternetPairingScreen(onBack: () -> Unit) {
                     act("Removing access token…") { it.forgetToken(); "Relay access token removed." }
                 }) { Text("Forget relay token") }
             }
+            item {
+                OutlinedTextField(link, { link = it.take(513) }, enabled = available, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Single-use Studio invitation") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                    visualTransformation = PasswordVisualTransformation())
+                Button(enabled = canConnect && link.isNotBlank(), onClick = {
+                    try {
+                        reviewing = StudioInvitation.parse(link.trim())
+                        link = ""
+                    } catch (e: IllegalArgumentException) {
+                        failed = true
+                        status = e.message ?: "Invalid Studio invitation."
+                    }
+                }) { Text("Review invitation") }
+                TextButton(onClick = { legacy = !legacy }, enabled = available) {
+                    Text(if (legacy) "Hide legacy pairing" else "Use legacy device ID")
+                }
+            }
+            if (legacy) {
             item { OutlinedTextField(id, { id = it.trim().lowercase() }, enabled = available, singleLine = true,
                 label = { Text("20-character desktop ID") }, modifier = Modifier.fillMaxWidth()) }
             item {
                 val previous = peers.firstOrNull { it.id == id }
                 Button(enabled = canConnect && id.matches(Regex("[a-f0-9]{20}")), modifier = Modifier.fillMaxWidth(),
-                    onClick = { connect(id, previous) }) { Text(if (previous == null) "Pair desktop" else "Reconnect") }
+                    onClick = { connect(id, previous) }) { Text(if (previous == null) "Pair using legacy ID" else "Reconnect") }
+            }
             }
             if (status.isNotEmpty()) item { Text(status, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
             if (peers.isNotEmpty()) item { Text("Saved desktops", style = MaterialTheme.typography.titleMedium) }
@@ -115,6 +142,16 @@ internal fun StudioInternetPairingScreen(onBack: () -> Unit) {
                 HorizontalDivider()
             }
         }
+    }
+    reviewing?.let { invitation ->
+        AlertDialog(onDismissRequest = { reviewing = null },
+            title = { Text("Pair this Studio desktop?") },
+            text = { Text("Compare the identity with the desktop before pairing.\n\nDevice ID: ${invitation.deviceId}\nNode: ${invitation.node}\nSHA-256: ${invitation.fingerprint.chunked(8).joinToString(" ")}") },
+            dismissButton = { TextButton(onClick = { reviewing = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = {
+                reviewing = null
+                connect(invitation.deviceId, peers.firstOrNull { it.id == invitation.deviceId }, invitation)
+            }) { Text("Confirm identity and pair") } })
     }
     forget?.let { peer -> AlertDialog(onDismissRequest = { forget = null },
         title = { Text("Forget ${peer.name}?") }, text = { Text("Pair again to verify this desktop in the future.") },

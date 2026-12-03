@@ -114,6 +114,16 @@ def windows_resource_editor(cache):
     return tool
 
 
+def stage_update_policy(suite, supplied=None):
+    helper = ROOT / "companions/native-studio/extension/studio-updates.cjs"
+    policy = ROOT / "companions/native-studio/studio-update-policy.json" if supplied is None else supplied
+    subprocess.run(["node", "-e",
+        "require(process.argv[1]).policy(JSON.parse(require('node:fs').readFileSync(process.argv[2],'utf8')))",
+        str(helper), str(policy)], check=True)
+    shutil.copyfile(policy, suite / "studio-update-policy.json")
+    shutil.copyfile(helper, suite / "studio-updates.cjs")
+
+
 def launcher(suite, rcedit=None):
     target = suite / ("Meshlit.exe" if SYSTEM == "Windows" else "Meshlit")
     if SYSTEM == "Darwin":
@@ -147,6 +157,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--hyperl-sdk-wheel", type=Path, help="Use the pinned adapter files from a built HyperL wheel")
+    parser.add_argument("--studio-update-policy", type=Path, help="Operator policy with the native Studio channel, build sequence, suite ABI and pinned Ed25519 public key")
     args = parser.parse_args()
     specs = json.loads((ROOT / "desktopApp/distribution/studio-tools.json").read_text())[TARGET]
     output = args.output.resolve()
@@ -194,6 +205,7 @@ def main():
         helper = "windows.ps1" if SYSTEM == "Windows" else "linux.py"
         shutil.copy2(ROOT/"companions/native-studio/automation"/helper, automation)
     package_extension(suite,args.hyperl_sdk_wheel)
+    stage_update_policy(suite,args.studio_update_policy)
     launcher(suite, rcedit)
     if SYSTEM == "Linux":
         shutil.copy2(ROOT / "companions/native-studio/meshlit-studio.apparmor", suite)

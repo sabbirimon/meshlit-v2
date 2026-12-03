@@ -12,6 +12,7 @@ import com.meshlit.chat.*
 
 @Composable internal fun ChatAccessControl(options:ChatOptions,enabled:Boolean,onMode:(ChatApprovalMode)->Unit,onTools:()->Unit,onExecutionMode:(ChatExecutionMode)->Unit,modifier:Modifier=Modifier,extraOptions:@Composable ()->Unit={}) {
     var menu by remember{mutableStateOf(false)}
+    var showAppUpdates by remember { mutableStateOf(false) }
     var confirm by remember{mutableStateOf(false)}
     Box(modifier) {
         TouchIcon(Icons.Default.Tune, "Chat tools and permissions", Modifier.testTag("chat-access-indicator"),enabled) { menu=true }
@@ -19,7 +20,9 @@ import com.meshlit.chat.*
         if(count>0) Badge(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) { Text(count.toString()) }
         DropdownMenu(menu,{menu=false}) {
             DropdownMenuItem(text={Text("Choose tools and permissions")},onClick={menu=false;onTools()})
+            DropdownMenuItem(text={Text("Meshlit app updates")},onClick={menu=false;showAppUpdates=true})
             extraOptions()
+            ChatSettingsHeading("Conversation mode", Modifier.padding(horizontal=12.dp,vertical=4.dp))
             ChatExecutionMode.entries.forEach { mode -> DropdownMenuItem(
                 text={Text(mode.label+when {
                     options.executionMode==mode -> " ✓"
@@ -30,12 +33,12 @@ import com.meshlit.chat.*
                 modifier=Modifier.testTag("chat-execution-${mode.name.lowercase()}"),
                 onClick={menu=false;onExecutionMode(mode)}) }
             HorizontalDivider()
+            ChatSettingsHeading("Action approval", Modifier.padding(horizontal=12.dp,vertical=4.dp))
             ChatApprovalMode.entries.forEach { mode -> DropdownMenuItem(text={Text(mode.label+(if(options.approvalMode==mode)" ✓" else ""))},
                 onClick={menu=false;if(mode==ChatApprovalMode.SELECTED_TOOLS && mode!=options.approvalMode)confirm=true else onMode(mode)}) }
-            HorizontalDivider()
-
         }
     }
+    if(showAppUpdates) AndroidAppUpdateDialog { showAppUpdates=false }
     if(confirm) SelectedToolsConfirmation(onDismiss={confirm=false},onConfirm={confirm=false;onMode(ChatApprovalMode.SELECTED_TOOLS)})
 }
 

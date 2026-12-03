@@ -4,6 +4,7 @@ const http = require('node:http');
 const os = require('node:os');
 const {once} = require('node:events');
 const {isIP} = require('node:net');
+const {readInvitation}=require('./device-invitation.cjs');
 const TTL = 600000;
 function privateIp(value) {
     const h=value.toLowerCase().replace(/^\[|\]$/g,'');
@@ -116,7 +117,7 @@ function register(vscode,context,hooks) {
     function save(peer) {
         const work=writes.then(async()=>{
             const list=peers(),previous=list.find(p=>p.node===peer.node||p.key===peer.key);
-            if(previous&&previous.key!==peer.key)throw Error('Device identity changed');
+            if(previous&&(previous.key!==peer.key||previous.node!==peer.node))throw Error('Device identity changed');
             if(!previous&&list.length>=64)throw Error('Forget a device before pairing another');
             const entry={...previous,...peer,fingerprint:crypto.createHash('sha256').update(Buffer.from(peer.key,'hex')).digest('hex'),verifiedAt:Date.now(),expires:null};
             await context.globalState.update('verified-peers',[...list.filter(p=>p!==previous),entry]);
@@ -140,17 +141,17 @@ function register(vscode,context,hooks) {
         })().finally(()=>{starting=undefined;});
         return starting;
     }
-    function stop(){audit('network.stopped');service?.stop();service=undefined;serving.stop();}
+    function stop(){acceptUntil=0;audit('network.stopped');service?.stop();service=undefined;serving.stop();}
     async function connect(item) {
         const svc=await start(), signal=AbortSignal.timeout(90000);
         const reply=await svc.call(item,{op:'pair',node:svc.node,name:svc.name},signal);
         if(reply.ok!==true||typeof reply.name!=='string'||reply.name.length>128||!/^[a-f0-9-]{36}$/i.test(reply.node))throw Error('Invalid device response');
-        await save({name:reply.name,key:reply.key,node:reply.node});
+        await save({name:reply.name,key:reply.key,node:reply.node,identityOnly:false});
         vscode.window.showInformationMessage('Paired with '+reply.name);
     }
     async function nearby(svc) {
         const picker=vscode.window.createQuickPick();picker.title='Nearby devices · choose one to pair';
-        picker.placeholder='Open Devices and enable nearby pairing on the other computer';
+        picker.placeholder='Ask the receiver to choose Accept nearby or older clients';
         const refresh=()=>{
             const candidates=[...svc.nearby.values()].filter(p=>Date.now()-p.seen<15000);
             picker.items=candidates.map(p=>({label:p.name,description:p.id,device:p}));picker.busy=!candidates.length;
@@ -169,27 +170,71 @@ function register(vscode,context,hooks) {
         const choice=await vscode.window.showQuickPick(models.filter(m=>typeof m.name==='string'&&typeof m.id==='string').slice(0,128).map(m=>({label:m.name,id:m.id})),{title:'Use a model on '+peer.name});
         if(choice)await hooks.select({kind:'peer',device:deviceId(peer.key),hostName:peer.name,model:choice.label,remoteModel:choice.id});
     }
+    async function acceptInvitation(raw){
+        const candidate=readInvitation(raw);
+        if(await vscode.window.showInformationMessage('Pair with device '+candidate.id+'?',{
+            modal:true,detail:'Verify this device ID with its owner. Pairing saves its identity. Model sharing and app access have separate controls.'
+        },'Pair device')!=='Pair device')return;
+        const svc=await start();
+        const remaining=candidate.expires-Date.now();
+        if(remaining<=0)throw Error('Invitation expired. Request a new link.');
+        const reply=await svc.call(svc.locate(candidate),{op:'pairV2',ticket:candidate.ticket,node:svc.node,name:svc.name},
+            AbortSignal.timeout(remaining));
+        if(reply.protocol!==2||reply.ok!==true||reply.key!==candidate.key||reply.node!==candidate.node||
+           typeof reply.name!=='string'||!reply.name.trim()||reply.name.length>128||/[\x00-\x1f\x7f]/.test(reply.name))
+            throw Error('Invited host did not confirm the expected identity.');
+        await save({name:reply.name,key:reply.key,node:reply.node,identityOnly:false});
+        await vscode.window.showInformationMessage('Paired with '+reply.name+'.');
+    }
     async function receive(link) {
         if(!link)return;
+        if(link.trim().startsWith('meshlit://connect?'))return acceptInvitation(link.trim());
         const peer=parseInvite(link),previous=peers().find(p=>p.node===peer.node);
         if(previous&&previous.key!==peer.key)throw Error('This device has changed its identity key. Verify with the owner before forgetting the former identity.');
         if(await vscode.window.showWarningMessage(peer.name+'\n'+peer.base+'\nSHA-256 '+peer.fingerprint,{modal:true},'Verify device')!=='Verify device')return;
         await contact(peer);
-        await save(peer);
+        await save({...peer,identityOnly:previous?!!previous.identityOnly:true});
         vscode.window.showInformationMessage(peer.name+' proved its identity. No remote-control permission was granted.');
     }
     async function manage(link) {
         if(link)return receive(link);
-        if(service)acceptUntil=Date.now()+120000;
-        const options=service?[
-            {label:'Find nearby devices',op:'nearby'},
-            {label:'Pair by device ID',op:'dial'},
+
+        const section=label=>({label,kind:vscode.QuickPickItemKind.Separator});
+        const options=[section('Pair a device')];
+        if(service){
+            options.push({label:'Invite a device',description:'Copy a single-use invitation valid for two minutes',op:'issue'});
+            if(service.invitations.current?.expires>Date.now())options.push({label:'Cancel active invitation',op:'cancelInvite'});
+        }else{
+            options.push({label:'Enable nearby pairing',description:'Make this device discoverable on your local network',op:'enable'});
+        }
+        options.push({label:'Join with an invitation',description:'Review the invited host identity before connecting',op:'receive'});
+        if(peers().length)options.push(section('Saved devices'),...peers().map(peer=>({
+            label:peer.name,description:deviceId(peer.key),detail:peer.identityOnly?'Verified identity only':'Verify the connection, manage model sharing or forget this device',peer
+        })));
+        options.push(section('Networking'));
+        if(service)options.push(
             {label:'Copy my device ID',description:service.id,op:'copy'},
-            {label:'Configure internet relay',description:context.globalState.get('device-relay',''),op:'relay'},
+            {label:'Configure internet relay',description:'Set the relay used to reach approved devices',op:'relay'},
             {label:'Turn off device networking',op:'disable'}
-        ]:[{label:'Enable nearby pairing',description:'Make this computer visible on the LAN',op:'enable'}];
-        const pick=await vscode.window.showQuickPick([{label:'Node identity and audit',op:'identity'},{label:'MeshCoin contribution wallet',op:'wallet'},...options,{label:'Pair using a link',op:'receive'},{label:'Share this device for 10 minutes',op:'share'},...(hosting?[{label:'Stop sharing identity',op:'stop'}]:[]),...peers().map(peer=>({label:peer.name,description:deviceId(peer.key),peer}))],{title:'Devices'});
+        );
+        options.push({label:'Node identity and audit',op:'identity'},{label:'MeshCoin contribution wallet',op:'wallet'},
+            section('Compatibility'));
+        if(service)options.push(
+            {label:'Accept nearby or older clients',description:'Open a two-minute window for requests by device ID',op:'legacyWindow'},
+            {label:'Find nearby devices',description:'Connect to a receiver accepting older clients',op:'nearby'},
+            {label:'Pair by device ID',description:'Use a receiver accepting older clients',op:'dial'}
+        );
+        options.push({label:'Share an identity verification link',description:'Legacy one-way proof, valid for ten minutes',op:'share'});
+        if(hosting)options.push({label:'Stop sharing identity',op:'stop'});
+        const pick=await vscode.window.showQuickPick(options,{title:'Devices',matchOnDescription:true});
         if(!pick)return;
+        if(pick.op==='issue'){
+            const link=service.invitations.issue(service.key,service.node);
+            await vscode.env.clipboard.writeText(link);
+            await vscode.window.showInformationMessage('Invitation copied. Send it privately and approve the device when it connects.');return;
+        }
+        if(pick.op==='cancelInvite'){service.invitations.cancel();return;}
+        if(pick.op==='legacyWindow'){acceptUntil=Date.now()+120000;await vscode.window.showInformationMessage('Listening for pairing requests for two minutes.');return;}
         if(pick.op==='identity')return nodeDetails();
         if(pick.op==='wallet')return showWallet();
         if(pick.op==='enable'){await start();await context.globalState.update('device-network',true);return manage();}

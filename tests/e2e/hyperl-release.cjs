@@ -36,7 +36,12 @@ async function test() {
         const ctx = await browser.newContext();
         let online = true;
         let offlineRequests = 0;
+        const requests = [];
+        let beforeBinary;
         await ctx.route('https://raw.githubusercontent.com/sabbirimon/hyperl-releases/main/**', async route => {
+            const name = new URL(route.request().url()).pathname.split('/').pop();
+            requests.push(name);
+            if (name.endsWith('.wasm') && beforeBinary) await beforeBinary();
             if (!online) { offlineRequests++; return route.abort(); }
             const body = files.get(new URL(route.request().url()).pathname.split('/').pop());
             await route.fulfill({status:body ? 200 : 404,body:body || '',headers:{'access-control-allow-origin':'*'}});
@@ -48,12 +53,18 @@ async function test() {
             await page.locator('#result').filter({hasText:expected}).waitFor({timeout:8000})
                 .catch(async e => { throw Error(expected+'; displayed '+await page.locator('#result').textContent(),{cause:e}); });
         }
+        await page.locator('#check:enabled').waitFor();
+        assert.deepEqual(requests,[]); // Default-off opens entirely offline.
         const first = release(1,wasm);
         await click('update','No stable release');
         files.set('stable.json',first);
+        requests.length = 0;
+        await click('check','Signed release 1.0.1 available');
+        assert.deepEqual(requests,['stable.json']);
+        assert.match(await page.locator('#installed').textContent(),/No portable runtime/);
         assert.equal(await page.locator('#update').innerText(),'Install runtime');
         await click('update','Installed and verified 1.0.1');
-        assert.equal(await page.locator('#update').innerText(),'Check for update');
+        assert.equal(await page.locator('#update').innerText(),'Install signed update');
         assert.equal(await page.locator('#releaseFeedback > #result').count(),1);
         await click('run','[0,6,12]');
         assert.equal(await page.locator('#runFeedback > #result').count(),1);
@@ -70,11 +81,6 @@ async function test() {
         await click('update','signature check failed');
         files.set('stable.json',release(3,wasm,{abi:2}));
         await click('update','Incompatible release');
-        files.set('stable.json',release(3,wasm));
-        files.set(hash(wasm)+'.wasm',Buffer.alloc(wasm.length));
-        await click('update','checksum mismatch');
-        files.delete(hash(wasm)+'.wasm');
-        await click('update','No stable release');
         assert.match(await page.locator('#installed').textContent(),/1.0.2.*1.0.1/);
         online = false;
         await page.reload();
@@ -88,7 +94,21 @@ async function test() {
         files.set('stable.json',first);
         await click('update','obsolete or conflicting');
         files.set('stable.json',second);
-        await click('update','Installed and verified 1.0.2');
+        requests.length = 0;
+        await click('automatic','1.0.2 is held after rollback');
+        assert.deepEqual(requests,['stable.json']);
+        assert.match(await page.locator('#installed').textContent(),/1.0.1/);
+        await page.reload();
+        await page.locator('#automatic:checked').waitFor();
+        assert.deepEqual(requests,['stable.json']); // The six-hour cooldown survives a restart.
+        await click('check','held after rollback');
+        await click('update','Installed and verified 1.0.2'); // Explicitly release the hold.
+        await click('automatic','Automatic updates disabled');
+        files.set('stable.json',release(3,wasm));
+        files.set(hash(wasm)+'.wasm',Buffer.alloc(wasm.length));
+        await click('update','checksum mismatch');
+        files.delete(hash(wasm)+'.wasm');
+        await click('update','No stable release');
         // Simulate shipping the client trust-root update before publisher cutover.
         const nextKey = successor.publicKey.export({format:'der',type:'spki'}).toString('base64');
         const rotatedClient = oldClient.replace(/const signingKeys = .*?;/,
@@ -116,7 +136,58 @@ async function test() {
         await click('rollback','Restored 1.0.2');
         assert.match(await recipe(),/1\.0\.2/);
         assert.equal(offlineRequests,0);
-        console.log('Passed install, update, persistence, tamper and compatibility rejection, offline rollback, replay protection and re-update.');
+        // The workbench bridge shares the same store in its foreground WebView.
+        online = true;
+        files.set('stable.json',release(4,wasm,{},successor.privateKey));
+        await click('automatic','Automatic updates enabled'); // Earlier opt-in reserved this interval.
+        async function due() {
+            await page.evaluate(async () => {
+                const old = await state();
+                await commit(old,{...old,lastAutomaticAttempt:Date.now() - autoInterval - 1});
+            });
+        }
+        await due();
+        requests.length = 0;
+        assert.match(await recipe(),/1\.0\.4/);
+        assert.equal(requests.length,3);
+        await click('rollback','Restored 1.0.2');
+        await due();
+        requests.length = 0;
+        assert.match(await recipe(),/1\.0\.2/);
+        assert.deepEqual(requests,['stable.json']); // Same signed release stays held.
+        online = false;
+        await due();
+        assert.match(await recipe(),/1\.0\.2/); // Offline update failure still runs the recipe.
+        online = true;
+        files.set('stable.json',release(5,wasm,{},successor.privateKey));
+        await due();
+        const other = await ctx.newPage();
+        await other.goto(pathToFileURL(file).href+'#check');
+        await other.locator('#result').filter({hasText:'Signed release 1.0.5 available'}).waitFor();
+        let resume, started;
+        const waiting = new Promise(resolve => { started = resolve; });
+        beforeBinary = () => new Promise(resolve => { resume = resolve; started(); });
+        await page.bringToFront();
+        const overlapping = recipe();
+        let timer;
+        try {
+            await Promise.race([waiting,new Promise((_,reject) => {
+                timer = setTimeout(() => reject(Error('Automatic binary download did not start.')),15000);
+            })]);
+        } finally { clearTimeout(timer); }
+        await other.locator('#automatic').evaluate(box => box.click()); // Another client disables promotion while bytes are in flight.
+        await other.locator('#result').filter({hasText:'Automatic updates disabled'}).waitFor();
+        beforeBinary = null;
+        resume();
+        assert.match(await overlapping,/1\.0\.2/);
+        await other.close();
+        assert.equal(await page.evaluate(async () => (await state()).autoUpdates),false);
+        requests.length = 0;
+        await page.goto(pathToFileURL(file).href+'#check');
+        await page.reload();
+        await page.locator('#result').filter({hasText:'Signed release 1.0.5 available'}).waitFor();
+        assert.deepEqual(requests,['stable.json']);
+        console.log('Passed manifest-only checks, verified install, key rotation, persistent opt-in and cooldown, foreground recipe updates, offline fallback, rollback holds, manual override and conflicting promotion rejection.');
     } finally { await browser?.close(); await fs.rm(temp,{recursive:true,force:true}); }
 }
 test().catch(err=>{console.error(err);process.exitCode=1;});

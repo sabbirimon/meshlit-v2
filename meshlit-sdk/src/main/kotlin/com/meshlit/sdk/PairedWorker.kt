@@ -25,7 +25,12 @@ class PairedWorker private constructor(internal val endpoint:WorkerEndpoint, val
         fun discover(approved: List<WorkerEndpoint>): List<PairedWorker> {
             require(approved.size <= 64)
             return approved.mapNotNull {
-                try { pair(it) } catch (e: IOException) { null } catch (e: IllegalStateException) { null }
+                try {
+                    pair(it)
+                } catch (_: IOException) { null }
+                  catch (_: org.json.JSONException) { null }
+                  catch (_: IllegalArgumentException) { null }
+                  catch (_: IllegalStateException) { null }
             }.filter { it.protocol >= 2 }.sortedBy { it.relayPath.size }.distinctBy { it.nodeId to it.workerSha256 }
         }
     }

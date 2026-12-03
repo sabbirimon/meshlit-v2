@@ -114,3 +114,4 @@ ohosApp/signing-config*.json5
 *.hprof
 
 /ohosApp/entry/src/main/resources/rawfile/hyperl-runtime.html
+/dist/Meshlit-Studio/

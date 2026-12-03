@@ -14,6 +14,13 @@ enum class Recipe(val inputs: List<String>, val scalar: Boolean = false) {
 
 data class RecipeTicket(val id: UUID, val nodeId: String, val workerSha256: String)
 
+/** A snapshot of a durable ticket through currently approved routes. */
+sealed class TicketStatus {
+    abstract val ticket: RecipeTicket
+    data class NoRoute(override val ticket: RecipeTicket) : TicketStatus()
+    data class Observed(override val ticket: RecipeTicket, val result: RecipeResult) : TicketStatus()
+}
+
 /** Persist before submission. Call forget only after the application has consumed the outcome. */
 class RecipeJobs(context: Context) {
     private val records = context.applicationContext.getSharedPreferences("meshlit-recipe-tickets", Context.MODE_PRIVATE)
@@ -26,6 +33,23 @@ class RecipeJobs(context: Context) {
     fun pending(): List<RecipeTicket> = records.all.map { (key, value) ->
         val (node, digest) = (value as String).split(':')
         RecipeTicket(UUID.fromString(key), node, digest)
+    }
+    /** Discover once for the requested page and look up receipts without dispatching any work.
+     *  Pass a previous page's final ticket ID as after to continue in stable ID order.
+     *  Keep each ticket until its outcome has been recorded by the calling application.
+     */
+    fun reconcile(approved: List<WorkerEndpoint>, limit: Int = 16, after: UUID? = null): List<TicketStatus> {
+        require(limit in 1..64)
+        val cursor = after?.toString()
+        val tickets = pending().sortedBy { it.id.toString() }
+            .filter { cursor == null || it.id.toString() > cursor }.take(limit)
+        if (tickets.isEmpty()) return emptyList()
+        val routes = PairedWorker.discover(approved).associateBy { it.nodeId to it.workerSha256 }
+        return tickets.map { ticket ->
+            val worker = routes[ticket.nodeId to ticket.workerSha256]
+            if (worker == null) TicketStatus.NoRoute(ticket)
+            else TicketStatus.Observed(ticket, worker.recover(ticket))
+        }
     }
     fun forget(ticket: RecipeTicket) { check(records.edit().remove(ticket.id.toString()).commit()) }
 }

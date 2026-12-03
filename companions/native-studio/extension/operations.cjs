@@ -6,10 +6,10 @@ const run=promisify(execFile);
 const shirudo=require('./shirudo.cjs');
 const groups={
  cloud:[['Provider accounts',['aws','gcp','azure']],['Model platforms',['hubExplore']]],
- permissions:[['System permissions',['osAccessibility','osUsage','osSecurity']],['Chat tool permissions',['internet','microphone','files','share','speech']],['Model and internet access',['models','search','attach','guard']],['Device access',['voice','appAutopilot','control','stopControl','pair']]],
+ permissions:[['Read and capture',['files','microphone','speech']],['Send outside this device',['internet','share']],['Desktop app control',['appAutopilot','control','stopControl']],['Operating system',['osAccessibility','osUsage','osSecurity']],['Related actions',['models','search','attach','guard','voice','pair']]],
  management:[['Chat and permissions',['permissions','voice','liveVoice','search','attach']],['Models and compute',['models','server','cpu']],['Connections and access',['pair','ssh','mcp','guard']],['Host resources',['resources','inventory']]],
- tools:[['Network security',['shieldReport','shieldLive','shieldExport','shieldApply']],['Internet and media',['search','attach','voice']],['Desktop tools',['control','stopControl','ssh']],['Developer tools',['ide','compiler','memory']],['Community',['moltbook','hubExplore']],['Connectors and diagnostics',['mcp','toolList','resources','inventory']]],
- settings:[['Appearance',['theme']],['Chat and inference',['welcome','models','cpu','guard']],['Devices and permissions',['permissions','pair','stopControl']],['Developer',['server','inventory']]]
+ tools:[['Local sandbox',['taskSandbox']],['Network security',['shieldReport','shieldLive','shieldExport','shieldApply']],['Internet and media',['search','attach','voice']],['Desktop tools',['control','stopControl','ssh']],['Developer tools',['ide','compiler','memory']],['Community',['moltbook','hubExplore']],['Connectors and diagnostics',['mcp','toolList','resources','inventory']]],
+ settings:[['Appearance',['theme']],['Chat and inference',['welcome','models','cpu','guard']],['Devices and permissions',['permissions','pair','stopControl']],['Software updates',['studioUpdates','hyperlUpdates']],['HyperL SDK',['sdkSettings']],['Developer',['server','inventory']]]
 };
 const titles={cloud:'Cloud providers',permissions:'Permissions',management:'Management',tools:'Tools',settings:'Meshlit Settings'};
 function operations(vscode,context,root,hooks){
@@ -65,6 +65,10 @@ function operations(vscode,context,root,hooks){
    search:['Internet search','Wikipedia sources in chat or web search in your browser',hooks.webSearch],
    models:['Models & providers',(1+context.globalState.get('model-catalog',[]).length)+' model registrations',hooks.models],
    server:['Local API server',hooks.server(),hooks.models],
+   studioUpdates:['Meshlit Studio updates','Check releases and patch notes, manage automatic Studio patches, or restore a previous patch.',hooks.studioUpdates],
+   taskSandbox:['Run a sandbox task','Count text, summarize numbers or compare predictions offline',hooks.sandbox],
+   hyperlUpdates:['HyperL updates and rollback','Check the signed binary channel, manage automatic updates, or restore your previous runtime.',()=>vscode.commands.executeCommand('meshlit.studio.hyperlRuntime')],
+   sdkSettings:['HyperL SDK settings','Choose the interpreter, compute route, memory budget and tuning preset',()=>vscode.commands.executeCommand('workbench.action.openSettings','@ext:meshlit.native-studio meshlit.littleBit')],
    cpu:['CPU thread limit',cpu?cpu+' threads':'Automatic',hooks.cpu],
    guard:['Reply filtering',context.globalState.get('filter-output',true)?'On':'Off',hooks.guard],
    pair:['Paired devices',context.globalState.get('verified-peers',[]).length+' verified identities',hooks.pair],
@@ -101,7 +105,16 @@ function operations(vscode,context,root,hooks){
   };
   const cloud=require('./cloud-providers.cjs');
   for(const [id,item] of Object.entries(cloud.providers))data[id]=[item.name,'Read account details or open the console',()=>cloud.show(id,vscode,showData)];
-  for(const [id,label] of Object.entries(hooks.permissionLabels))data[id]=[label,hooks.allowed(id)?'Allowed':'Blocked',()=>hooks.editPermission(id)];
+  const effects={
+   internet:'Allows sending search queries to an internet service.',
+   files:'Allows Studio to read files you select for a message.',
+   share:'Allows sending selected attachments with a request to a provider.',
+   microphone:'Allows voice input for the chat composer.',
+   speech:'Allows the device to read replies aloud.',
+   appAutopilot:'Allows the desktop app-control workflow to request actions in a supported app.'
+  };
+  for(const [id,label] of Object.entries(hooks.permissionLabels))
+   data[id]=[label,(hooks.allowed(id)?'Allowed':'Blocked')+' · '+effects[id],()=>hooks.editPermission(id)];
   return data;
  }
  async function showData(title,pairs){lastDetails={title,pairs};detail=true;await panel?.webview.postMessage({type:'details',title,pairs});}
@@ -130,7 +143,7 @@ function operations(vscode,context,root,hooks){
  async function render(){
   const version=token,target=section;
   const sections=await describe(target);
-  if(version===token&&target===section&&!detail)return panel?.webview.postMessage({type:'render',title:titles[target],groups:sections});
+  if(version===token&&target===section&&!detail)return panel?.webview.postMessage({type:'render',title:titles[target],groups:sections,focus:focusedControl});
  }
  if(vscode.lm?.registerTool){
   context.subscriptions.push(vscode.lm.registerTool('meshlit_moltbook_read',{
@@ -154,13 +167,26 @@ function operations(vscode,context,root,hooks){
     return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(JSON.stringify({verdict,conditions,loaded,source,readAt,scan,attested:false}))]);
    }
   }));
+  context.subscriptions.push(vscode.lm.registerTool('meshlit_review_setting',{
+   async invoke(options,cancel){
+    const {section:target,id}=options.input||{};
+    if(!Object.hasOwn(groups,target)||!groups[target].some(([,ids])=>ids.includes(id)))
+     throw Error('Choose a control ID returned by Inspect Meshlit settings.');
+    if(cancel?.isCancellationRequested)throw Error('Review cancelled');
+    hooks.go(target,true,id);
+    return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(JSON.stringify({
+     section:target,id,status:'opened-for-user-review'
+    }))]);
+   }
+  }));
   context.subscriptions.push(vscode.lm.registerTool('meshlit_inspect_settings',{
    async invoke(options){
     const target=options.input?.section;
     if(target!==undefined&&!Object.hasOwn(groups,target))throw Error('Unknown settings section');
     const sections=[];
     for(const name of target?[target]:Object.keys(groups)){
-     const entries=(await describe(name)).flatMap(group=>group.items.map(({id,label,reason})=>({id,label,available:!reason,reason})));
+     const entries=(await describe(name)).flatMap(group=>group.items.map(({id,label,reason})=>({id,label,group:group.title,available:!reason,reason,
+      ...(Object.hasOwn(hooks.permissionLabels,id)?{allowed:hooks.allowed(id)}:{})})));
      sections.push({section:name,controls:entries});
     }
     const result={schema:'meshlit.settings.catalog.v1',sections};
@@ -168,7 +194,9 @@ function operations(vscode,context,root,hooks){
    }
   }));
  }
- function open(target){
+ let focusedControl;
+ function open(target,id){
+  focusedControl=id;
   if(!Object.hasOwn(groups,target))throw Error('Unknown Studio dashboard');
   section=target;token++;detail=false;
   if(panel){panel.title=titles[target];panel.reveal();render();return;}
@@ -193,7 +221,7 @@ function operations(vscode,context,root,hooks){
   });
   const n=crypto.randomBytes(18).toString('hex');
   panel.iconPath=vscode.Uri.file(hooks.brand.file);
-  panel.webview.html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'nonce-${n}';script-src 'nonce-${n}'"><style nonce="${n}">body{max-width:940px;margin:24px auto;padding:0 24px;font:14px/1.5 var(--vscode-font-family);color:var(--vscode-foreground)}nav{display:flex;gap:9px;flex-wrap:wrap}button{font:inherit;color:inherit;background:var(--vscode-button-secondaryBackground);border:1px solid var(--vscode-panel-border);border-radius:7px;padding:6px 12px;cursor:pointer}button:disabled{opacity:.6}button:focus-visible{outline:2px solid var(--vscode-focusBorder)}h1{margin:32px 0 16px;text-align:center;color:var(--vscode-symbolIcon-classForeground,var(--vscode-textLink-foreground));font-family:var(--vscode-font-family),system-ui,sans-serif}h2{font-size:16px;color:var(--vscode-textLink-foreground)}section{border-top:1px solid var(--vscode-panel-border);padding:8px 0 20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.card{text-align:left;display:grid;gap:4px;padding:12px}.card span,dt{color:var(--vscode-descriptionForeground);font-size:12px}dd{margin:0 0 8px}nav svg{width:26px;height:26px;vertical-align:middle}${viewHelp.styles}</style></head><body><nav>${hooks.brand.markup}<button id="back">← Back</button><button id="chat">General chat</button><button data-page="management">Management</button><button data-page="tools">Tools</button><button data-page="cloud">Cloud</button><button data-page="settings">Settings</button></nav><h1></h1><main></main><script nonce="${n}">${viewHelp.script}const a=acquireVsCodeApi(),main=document.querySelector('main'),title=document.querySelector('h1'),tag=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};document.querySelector('#back').onclick=()=>a.postMessage({op:'back'});document.querySelector('#chat').onclick=()=>a.postMessage({op:'chat'});for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>a.postMessage({op:'section',target:b.dataset.page});window.addEventListener('message',({data:m})=>{title.textContent=m.title;main.replaceChildren();if(m.type==='details'){const dl=tag('dl','');for(const [k,v]of m.pairs)dl.append(tag('dt',k),tag('dd',v));const discuss=tag('button','Explain in chat');discuss.onclick=()=>a.postMessage({op:'discuss'});main.append(discuss,dl);return;}for(const g of m.groups){const section=tag('section',''),cards=tag('div','');cards.className='cards';section.append(tag('h2',g.title),cards);for(const i of g.items){const b=tag('button','');b.className='card';setAvailability(b,i.reason);b.append(tag('strong',i.label),tag('span',i.detail));b.onclick=()=>a.postMessage({op:'action',id:i.id});cards.append(b);}main.append(section);}});a.postMessage({op:'ready'});</script></body></html>`;
+  panel.webview.html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'nonce-${n}';script-src 'nonce-${n}'"><style nonce="${n}">body{max-width:940px;margin:24px auto;padding:0 24px;font:14px/1.5 var(--vscode-font-family);color:var(--vscode-foreground)}nav{display:flex;gap:9px;flex-wrap:wrap}button{font:inherit;color:inherit;background:var(--vscode-button-secondaryBackground);border:1px solid var(--vscode-panel-border);border-radius:7px;padding:6px 12px;cursor:pointer}button:disabled{opacity:.6}button:focus-visible{outline:2px solid var(--vscode-focusBorder)}h1{margin:32px 0 16px;text-align:center;color:var(--vscode-symbolIcon-classForeground,var(--vscode-textLink-foreground));font-family:var(--vscode-font-family),system-ui,sans-serif}h2{font-size:16px;color:var(--vscode-textLink-foreground)}section{border-top:1px solid var(--vscode-panel-border);padding:8px 0 20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.card{text-align:left;display:grid;gap:4px;padding:12px}.card span,dt{color:var(--vscode-descriptionForeground);font-size:12px}dd{margin:0 0 8px}nav svg{width:26px;height:26px;vertical-align:middle}${viewHelp.styles}</style></head><body><nav>${hooks.brand.markup}<button id="back">← Back</button><button id="chat">General chat</button><button data-page="management">Management</button><button data-page="tools">Tools</button><button data-page="cloud">Cloud</button><button data-page="settings">Settings</button></nav><h1></h1><main></main><script nonce="${n}">${viewHelp.script}const a=acquireVsCodeApi(),main=document.querySelector('main'),title=document.querySelector('h1'),tag=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};document.querySelector('#back').onclick=()=>a.postMessage({op:'back'});document.querySelector('#chat').onclick=()=>a.postMessage({op:'chat'});for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>a.postMessage({op:'section',target:b.dataset.page});window.addEventListener('message',({data:m})=>{title.textContent=m.title;main.replaceChildren();if(m.type==='details'){const dl=tag('dl','');for(const [k,v]of m.pairs)dl.append(tag('dt',k),tag('dd',v));const discuss=tag('button','Explain in chat');discuss.onclick=()=>a.postMessage({op:'discuss'});main.append(discuss,dl);return;}for(const g of m.groups){const section=tag('section',''),cards=tag('div','');cards.className='cards';section.append(tag('h2',g.title),cards);for(const i of g.items){const b=tag('button','');b.className='card';b.id='control-'+i.id;b.title=i.reason||i.detail;setAvailability(b,i.reason);b.append(tag('strong',i.label),tag('span',i.detail));b.onclick=()=>a.postMessage({op:'action',id:i.id});cards.append(b);}main.append(section);}if(m.focus){const control=document.getElementById('control-'+m.focus);if(control){control.scrollIntoView({block:'center'});control.focus();}}});a.postMessage({op:'ready'});</script></body></html>`;
  }
  context.subscriptions.push({dispose:()=>panel?.dispose()});
  async function shieldChat(intent){
@@ -227,6 +255,23 @@ function operations(vscode,context,root,hooks){
   hooks.go(known);
   return items()[id][2]();
  }
- return {open,shieldChat,composerDestinations,composerAction};
+ async function searchSettings(query=''){
+  const entries=[];
+  for(const target of Object.keys(groups)){
+   for(const group of await describe(target))for(const item of group.items)
+    entries.push({label:item.label,description:titles[target]+' · '+group.title,
+                  detail:item.reason||item.detail,target,id:item.id});
+  }
+  const picker=vscode.window.createQuickPick();
+  picker.title='Find a Studio setting or tool';
+  picker.placeholder='Search by name, effect or permission';
+  picker.matchOnDescription=true;picker.matchOnDetail=true;
+  picker.items=entries;picker.value=query;
+  picker.onDidAccept(()=>{const selected=picker.selectedItems[0];picker.hide();
+   if(selected)hooks.go(selected.target,true,selected.id);});
+  picker.onDidHide(()=>picker.dispose());
+  picker.show();
+ }
+ return {open,searchSettings,shieldChat,composerDestinations,composerAction};
 }
 module.exports={operations,groups};

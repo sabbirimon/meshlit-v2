@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "19c04e1e435a3cce3c5bd4952529315f7f1b8942ff9f09251f1f233b0517600a"
+      "sha256": "c400d09801263d212f1010e6afc6b739427d2ba2e659eef9b4c1bec92cd5616d"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2ec6fb4c5368bd7f348c69784f185733ae1f6840e5c20758314aeef4ccae6464"
+      "sha256": "1bea575842e5b87f711ebf9dacb0be23966824ef9285bd9679db0548986ea03d"
     },
     {
       "path": "SECURITY.md",
@@ -134,6 +134,10 @@
       "sha256": "e7a71fbeb9e466c758045eb3bc66f013d4e93cda488a48d871c1452137fe2caa"
     },
     {
+      "path": "companions/native-studio/task-sandbox/README.md",
+      "sha256": "4a8d2a97e7d55aa3a6cdf933fbe7448a8eb2271dc534071331e194c14865864b"
+    },
+    {
       "path": "companions/node/README.md",
       "sha256": "fcb80d4d6a1c5c8a68a559a9c9a689d77bce09662e234a230b43c182064b9073"
     },
@@ -163,7 +167,7 @@
     },
     {
       "path": "companions/vscode/README.md",
-      "sha256": "181dbd1d53f6805e69155c0b1aa8241d4e4c36c21a26e2fc656cd275f0d21a63"
+      "sha256": "6d874a1501c5f4cc5488c7f49d382e72a4d26fba3342527937cdae9e2bbcc36a"
     },
     {
       "path": "configuration/README.md",
@@ -255,7 +259,7 @@
     },
     {
       "path": "docs/GUI_WORKFLOWS.md",
-      "sha256": "35612ba10fab6c6f5678beee94e06f225203bf59a2e05974ce23abcae4f8a5b2"
+      "sha256": "cebe8be4d15ba37ae578808f02206b773b6b60485931ff81b67635a61e5abbd2"
     },
     {
       "path": "docs/LINUX_DISTRIBUTIONS_AND_LAB_TOOLS.md",
@@ -383,7 +387,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "a1df6b5829cb76871a20c0fcf5f4054f86e94bf52ae12a99c4569a31c8cd821c"
+      "sha256": "bce231cc1425bbf99e7735667213dc75ccfa330e0bdb970761e39b56a6429a8c"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -406,6 +410,10 @@
       "sha256": "078fc324acef76a87d33884944c7910a7b86d143b0fcc396568ca2db7e75ebbd"
     },
     {
+      "path": "docs/architecture/ANDROID_STUDIO_INVITATIONS.md",
+      "sha256": "a1dd9034107f3fee64abb3d506b0863bfff171790084ab4248219165c9fa7fab"
+    },
+    {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
       "sha256": "370559d1e65c5ec62c27c7c31b959f5185cc09786f33589b1472790d437e83c1"
     },
@@ -414,12 +422,20 @@
       "sha256": "9943761b3ebfa845a76d9cabf295504783b3215de99fdd9b58adf3854fdc7a7c"
     },
     {
+      "path": "docs/architecture/DEVICE_PAIRING_V2.md",
+      "sha256": "6746eb21d2b6cdcc66a8633dfda84d5a86e93211da8dd5a04c8a89dce995bda9"
+    },
+    {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",
       "sha256": "26978734cf5a8d46f6991bdfde9278a2f1f04e037dec6fcd25a72add85748ba3"
     },
     {
       "path": "docs/architecture/README.md",
       "sha256": "250a8c901e9ca26c478b015a0458dfcbda8ed52bb660ab9106f48df1b383b257"
+    },
+    {
+      "path": "docs/architecture/SANDBOX_TASKS.md",
+      "sha256": "e33ccb9e98b41d417c9eebf0afc4786490bfceb87332ceea217a52ca720f6293"
     },
     {
       "path": "docs/architecture/current-state.md",
@@ -467,7 +483,7 @@
     },
     {
       "path": "docs/desktop/FULL_STUDIO.md",
-      "sha256": "6c8e4d11d13da2ec51dea98adb60f430e2f5bd36018481d47405800d65de38b7"
+      "sha256": "9286c05eadf6c02ab5b481bab5e128e204b419995f5586dcfe314f81ce49ce1f"
     },
     {
       "path": "docs/desktop/INFERENCE_PROFILES.md",
@@ -479,7 +495,7 @@
     },
     {
       "path": "docs/desktop/ONLINE_MODELS_AND_CODE_WORKSPACE.md",
-      "sha256": "2fadfdbae00e05e2cc8482db7b4886d50bf2ddc0d59eabddf50647b8bfcb3d88"
+      "sha256": "1975c432b08969a62c3c889e891454bdfb653de2275b6e0f0373b872e510422d"
     },
     {
       "path": "docs/desktop/RECOVERY.md",
@@ -528,6 +544,10 @@
     {
       "path": "docs/hyperl/LANGUAGE_V1.md",
       "sha256": "be0a58d2bc5148ec2f0741d6fdcbb33b5c1a65e637ea61506fc2e2dcae91aa33"
+    },
+    {
+      "path": "docs/hyperl/PORTABLE_UPDATES.md",
+      "sha256": "471705682fdc2f723ec48e10e6ac096dd7fdbd04f133088d89525db5c718c63a"
     },
     {
       "path": "docs/hyperl/RESEARCH_2026_10_08.md",
@@ -611,7 +631,7 @@
     },
     {
       "path": "meshlit-sdk/README.md",
-      "sha256": "edd7437aebd4c4c000d8eaf08ccef88be7e86b0582f049df5a0e811567f7742a"
+      "sha256": "769ad4cda5aa74400ba9df48d638b2819242ee8ebd5d01e5704762d02188f499"
     },
     {
       "path": "ohosApp/README.md",

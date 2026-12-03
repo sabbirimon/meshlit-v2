@@ -1,0 +1,23 @@
+{
+  "client": "Meshlit portable runtime manager",
+  "browser": "Google Chrome 158.0.8127.107",
+  "pageSha256": "67e64acb9a75e61f4e9de2dafc1e5bd6904194fef94fc7af49f4c0d32b842cec",
+  "wasmSha256": "883ad84000e815bc4c1d69b65837a60cecf41f5909a05317a9c32b4ad5f57228",
+  "scope": "Actual Chromium; local channel transport and ephemeral P-256 publisher keys; real portable WebAssembly module",
+  "test": "tests/e2e/hyperl-release.cjs",
+  "result": "Passed manifest-only checks, verified install, key rotation, persistent opt-in and cooldown, foreground recipe updates, offline fallback, rollback holds, manual override and conflicting promotion rejection.",
+  "checks": [
+    "Opening a new profile sends no channel requests",
+    "Manifest-only check downloads exactly stable.json",
+    "Manual verified install and known-answer vector execution",
+    "Signature, ABI, missing candidate and checksum failures preserve the active runtime",
+    "Offline rollback performs zero requests",
+    "Older signed manifest rejected, key transition verified",
+    "Opt-in and six-hour cooldown survive reload",
+    "Recorded rollback blocks automatic reinstallation; manual override succeeds",
+    "Foreground Workbench promotes a strictly newer signed release and returns its runtime identity",
+    "Network failure still allows a verified installed recipe",
+    "Concurrent opt-out cancels a pending promotion",
+    "Direct #check entry reads only the signed manifest"
+  ]
+}

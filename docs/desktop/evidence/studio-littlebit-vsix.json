@@ -1,0 +1,84 @@
+{
+  "editor": "1.143.1",
+  "extension": "meshlit.native-studio",
+  "version": "2.0.49",
+  "installedCommandFiles": {
+    "studio.cjs": "f529bc51de049345a1b838a0e45f762c6d5fb187dae4b34e838ab9047773fb54",
+    "littlebit.cjs": "c28b0bc203a3fdc1b46165c523db6c1a8317d39e5297cc5930ea270bddfe5aac",
+    "package.json": "7319a3975b688e28f7756f5a6ae91fd5089fe307d5210788c7d29f72baf0488d"
+  },
+  "scope": "Fresh local VSIX installed in an isolated editor profile. Scripted file pickers, quick picks and input boxes. Actual palette handlers, editor documents, persisted settings and isolated HyperL subprocesses. CPU route only. Command times include starting Python and opening the JSON result.",
+  "model": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "weightSha256": "9dd79ea68372ca5faea2d0bdad3415776ab1f1773d74c7c66c6bef174eb191aa",
+    "embeddingRangeSha256": "518f436b47fd1b616009bf8cacb2321db346b0d0090d41a6eb76cc8c67c12370",
+    "normScaleSha256": "993f621dc12632e1e9ff4a2655b9582471ab38e259076839e29af5e5c97cd030",
+    "eps": 1e-05,
+    "tokenRangeInclusive": [
+      256,
+      4095
+    ],
+    "seed": 6841,
+    "method": "First-block input RMSNorm on pretrained token embeddings: FP32 normalization, BF16 rounding, learned scale, BF16 rounding. Distinct token IDs sampled uniformly without replacement."
+  },
+  "layer": "model.layers.0.self_attn.k_proj",
+  "route": "CPU",
+  "budgetMiB": 192,
+  "converted": {
+    "layer": "model.layers.0.self_attn.k_proj",
+    "rank": 8,
+    "residual": false,
+    "itqIterations": 20,
+    "weightValues": 110592,
+    "packedTensorBytes": 4512,
+    "tensorBitsPerWeight": 0.3263888888888889,
+    "relativeWeightError": 0.8246705473777997
+  },
+  "presets": {
+    "compact": {
+      "candidate": "r160-i20-res0-fit2",
+      "tensorBitsPerWeight": 1.4282407407407407,
+      "auditRelativeError": 0.11396292185905031,
+      "baselineAuditRelativeError": 0.7679564418818985,
+      "fitRows": 768,
+      "selectionRows": 128,
+      "auditRows": 256,
+      "checkpointSha256": "a9cbddd5861219dcb15fcd3671461f49117c97b087fe0fe5f5501390254877fe"
+    },
+    "quality": {
+      "candidate": "r192-i20-res1-fit2",
+      "tensorBitsPerWeight": 3.337962962962963,
+      "auditRelativeError": 0.06386255032865674,
+      "baselineAuditRelativeError": 0.7754633880586185,
+      "fitRows": 768,
+      "selectionRows": 128,
+      "auditRows": 256,
+      "checkpointSha256": "39f1cf971b6c14ab91eaf80fc41967e80aaebefedaf343cad02d1b1e62bb5471"
+    }
+  },
+  "batch": {
+    "rows": 2,
+    "width": 192,
+    "maxAbsoluteDifferenceFromSingleRows": 9.5367431640625e-07
+  },
+  "commandMilliseconds": {
+    "convertRank8": 6863,
+    "tunecompact": 631461,
+    "tunequality": 532176,
+    "projectBatch": 5188,
+    "projectRow0": 5173,
+    "projectRow1": 4169
+  },
+  "vsix": {
+    "name": "meshlit-native.vsix",
+    "sha256": "d6b244c8fc27ef01e2878795ae3b92920203ad35b3745bafc6245abf7192ef19",
+    "bytes": 2705464
+  },
+  "runtime": {
+    "hyperl": "0.2.1.dev2",
+    "python": "3.14.0",
+    "numpy": "2.5.5",
+    "wheelSha256": "7e72afae565ef7174066ccc95e312bb609b5ae4c0fae2c544dfd93da81c428ea"
+  }
+}

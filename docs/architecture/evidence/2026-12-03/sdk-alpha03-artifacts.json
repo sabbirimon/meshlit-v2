@@ -1,0 +1,97 @@
+{
+  "version": "com.meshlit:meshlit-sdk:0.1.0-alpha03",
+  "publication": "Local Maven repository",
+  "externalBuild": "Fresh copy of the consumer outside the Meshlit checkout, using a separate Maven repository copy and offline Gradle dependency resolution",
+  "maven": [
+    {
+      "file": "meshlit-sdk-0.1.0-alpha03.aar",
+      "bytes": 44241,
+      "sha256": "61edf4b800a36e25aed060fdfa8cb0855bf744ff48603339bb21b47633020586"
+    },
+    {
+      "file": "meshlit-sdk-0.1.0-alpha03.pom",
+      "bytes": 1012,
+      "sha256": "2ab434caf887f20b3fbe5093fdfaf2e2cef02389d84b750f3fbb668ddb885e69"
+    },
+    {
+      "file": "meshlit-sdk-0.1.0-alpha03.module",
+      "bytes": 3133,
+      "sha256": "61192c8dcd3be12b90036247e6abd0803f262bd3bfcdd512ad4998a66c228372"
+    },
+    {
+      "file": "meshlit-sdk-0.1.0-alpha03-sources.jar",
+      "bytes": 5935,
+      "sha256": "25a487b312edc1482f87c45c7e2ee0dcf09fb0da648a16b078e40dbd45a05672"
+    }
+  ],
+  "installedApks": [
+    {
+      "deviceModel": "SM-A207F",
+      "package": "com.meshlit.sample",
+      "file": "meshlit-sdk-consumer-debug.apk",
+      "bytes": 964070,
+      "sha256": "51e9d11354b3f9e455a412a59373dccd0c6bdd55fd74091cb9200707dc7b8397",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "SM-A207F",
+      "package": "com.meshlit.sample.test",
+      "file": "meshlit-sdk-consumer-debug-androidTest.apk",
+      "bytes": 934131,
+      "sha256": "1f7642f87119b4f1c875a81cd95f89690824a8487efbd79818df48c191cafc9b",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "SM-A207F",
+      "package": "com.meshlit.v2.debug",
+      "file": "app-meshlitV2-arm64-v8a-debug.apk",
+      "bytes": 574989218,
+      "sha256": "a922b4bbb774969d2e8d6f90c0783b4f9a5bcf98d74097763520b2adab74eb8f",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "SM-A207F",
+      "package": "com.meshlit.v2.debug.test",
+      "file": "app-meshlitV2-debug-androidTest.apk",
+      "bytes": 1454983,
+      "sha256": "d3b779422f9d894ddaaf4547fb11204e67ceb3e1dafeb909c59e98955f133838",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "A202SH",
+      "package": "com.meshlit.v2.debug",
+      "file": "app-meshlitV2-arm64-v8a-debug.apk",
+      "bytes": 574989218,
+      "sha256": "a922b4bbb774969d2e8d6f90c0783b4f9a5bcf98d74097763520b2adab74eb8f",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "A202SH",
+      "package": "com.meshlit.v2.debug.test",
+      "file": "app-meshlitV2-debug-androidTest.apk",
+      "bytes": 1454983,
+      "sha256": "d3b779422f9d894ddaaf4547fb11204e67ceb3e1dafeb909c59e98955f133838",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "A202SH",
+      "package": "com.meshlit.sample",
+      "file": "meshlit-sdk-consumer-debug.apk",
+      "bytes": 964070,
+      "sha256": "51e9d11354b3f9e455a412a59373dccd0c6bdd55fd74091cb9200707dc7b8397",
+      "installedSha256Matched": true
+    },
+    {
+      "deviceModel": "A202SH",
+      "package": "com.meshlit.sample.test",
+      "file": "meshlit-sdk-consumer-debug-androidTest.apk",
+      "bytes": 934131,
+      "sha256": "1f7642f87119b4f1c875a81cd95f89690824a8487efbd79818df48c191cafc9b",
+      "installedSha256Matched": true
+    }
+  ],
+  "receiptChecks": [
+    "direct: successful result, cancel before RUN, reject provider budget, uncertain on disconnect",
+    "relay: eight recipes, direct route preference, persisted tickets, missing route retained, page cursor, recovered receipt after fresh sessions, replay and conflict, explicit acknowledgement"
+  ]
+}

@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 scripts/validate-feature-map.py
           python3 scripts/update-doc-tracking.py --check
-          node --test companions/native-studio/extension/model-adapters.test.cjs
+          node --test companions/native-studio/extension/model-adapters.test.cjs companions/native-studio/extension/task-sandbox.test.cjs
           python3 -m py_compile companions/pipeline/hyperl_job.py
       - name: Native CPU recipe contract
         run: |

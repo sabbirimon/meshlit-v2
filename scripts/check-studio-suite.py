@@ -20,17 +20,29 @@ const vscode=require('vscode'),fs=require('node:fs'),path=require('node:path');
 exports.run=async()=>{
     if(!vscode.env.appName.startsWith('Meshlit')) throw Error('Unexpected workbench identity '+vscode.env.appName);
     const api=await vscode.extensions.getExtension('meshlit.native-studio').activate();
-    const deadline=Date.now()+45000;
+    const deadline=Date.now()+90000;
+    const mark=step=>fs.appendFileSync(path.join(__dirname,'steps.log'),step+'\\n');mark('activated');
     while(Date.now()<deadline){
         const s=api.homeStatus();
         if(s.home && s.ready && s.visible && s.folders===0){
-            const result=await vscode.lm.invokeTool('meshlit_inspect_settings',{input:{},toolInvocationToken:undefined});
+            mark('home-visible');const result=await vscode.lm.invokeTool('meshlit_inspect_settings',{input:{},toolInvocationToken:undefined});
             const catalog=JSON.parse(result.content[0].value);
             if(catalog.schema!=='meshlit.settings.catalog.v1'||catalog.sections.length!==5)throw Error('Missing settings catalog');
             const controls=catalog.sections.flatMap(s=>s.controls);
             if(controls.some(c=>typeof c.available!=='boolean'||!c.label||(!c.available&&!c.reason)))throw Error('Invalid settings availability');
             if(!controls.some(c=>c.id==='memory'&&!c.available))throw Error('Project memory needs a trusted workspace');
-            fs.writeFileSync(path.join(__dirname,'home.json'),JSON.stringify({...s,appName:vscode.env.appName,catalog}));
+            const permissions=catalog.sections.find(section=>section.section==='permissions').controls;
+            const microphone=permissions.find(control=>control.id==='microphone');
+            if(typeof microphone?.allowed!=='boolean'||!microphone.group)throw Error('Permission state missing');
+            const review=await vscode.lm.invokeTool('meshlit_review_setting',{input:{section:'permissions',id:'microphone'}});
+            const requested=JSON.parse(review.content[0].value);
+            mark('review-returned');const scored=await vscode.lm.invokeTool('meshlit_sandbox_task',{input:{task:'numeric-stats',data:[3,5,7]}});
+            if(JSON.parse(scored.content[0].value).median!==5)throw Error('Installed sandbox failed');
+            if(requested.status!=='opened-for-user-review')throw Error('Settings review did not open');
+            const inspected=await vscode.lm.invokeTool('meshlit_inspect_settings',{input:{section:'permissions'}});
+            const after=JSON.parse(inspected.content[0].value).sections[0].controls.find(control=>control.id==='microphone');
+            if(after.allowed!==microphone.allowed)throw Error('Review changed a permission');
+            fs.writeFileSync(path.join(__dirname,'home.json'),JSON.stringify({...s,appName:vscode.env.appName,review:requested,catalog}));
             for(const id of ['settings','tools','management','models'])await vscode.commands.executeCommand('meshlit.studio.'+id);
             await vscode.commands.executeCommand('meshlit.studio.chat');
             return;
@@ -40,7 +52,12 @@ exports.run=async()=>{
     throw Error('Normal startup did not open the visible chat composer in the project-free Studio window: '+JSON.stringify(api.homeStatus()));
 };
 """)
-        subprocess.run([client,"--self-test-home",work],check=True,timeout=180)
+        try:
+            subprocess.run([client,"--self-test-home",work],check=True,timeout=420)
+        except (subprocess.TimeoutExpired,subprocess.CalledProcessError):
+            steps=probe / "steps.log"
+            print("Last home checks:",steps.read_text() if steps.exists() else "test extension did not activate",flush=True)
+            raise
         state=json.loads((probe/"home.json").read_text())
         print(json.dumps({"defaultWindow":"general-chat",**state}),flush=True)
 

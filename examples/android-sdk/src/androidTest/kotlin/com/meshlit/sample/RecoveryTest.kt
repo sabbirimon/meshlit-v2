@@ -50,12 +50,18 @@ class RecoveryTest {
             }
         } else {
             val ticket=jobs.pending().single()
-            val done=worker.recover(ticket) as RecipeResult.Completed
+            val unreachable = jobs.reconcile(emptyList()).single() as TicketStatus.NoRoute
+            assertEquals(ticket, unreachable.ticket)
+            assertTrue(jobs.reconcile(listOf(endpoint), after=ticket.id).isEmpty())
+            val observed = jobs.reconcile(listOf(endpoint), limit=1).single() as TicketStatus.Observed
+            assertEquals(ticket, observed.ticket)
+            val done=observed.result as RecipeResult.Completed
             assertArrayEquals(floatArrayOf(16f),done.values,0f)
             val replay=worker.submit(ticket,Recipe.DOT,inputs,1L shl 20) as RecipeResult.Completed
             assertEquals(done.jobId,replay.jobId);assertEquals(done.provider,replay.provider)
             assertTrue(worker.submit(ticket,Recipe.ADD,inputs,1L shl 20) is RecipeResult.Rejected)
             jobs.forget(ticket)
+            assertTrue(jobs.pending().isEmpty())
         }
     }
 }

@@ -1,4 +1,5 @@
 package com.meshlit.ui.modern
+import com.meshlit.chat.ChatToolGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Screenshot
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import android.provider.OpenableColumns
 import android.net.Uri
@@ -101,38 +104,47 @@ private fun ByteArray.hasPrefix(prefix:ByteArray)=size>=prefix.size && prefix.in
         Text("Add to chat",Modifier.padding(horizontal=24.dp,vertical=10.dp),style=MaterialTheme.typography.titleLarge)
         val toChat=LocalResultToChat.current
         val clipboard=androidx.compose.ui.platform.LocalClipboardManager.current
-        ListItem(modifier=Modifier.clickable{val value=clipboard.getText()?.text;if(!value.isNullOrBlank()){menu=false;toChat("pasted tool",value)}else error="Copy a tool result first."},headlineContent={Text("Paste tool result")},leadingContent={Icon(Icons.Default.AttachFile,null)})
-        ListItem(modifier=Modifier.clickable{menu=false;onOptions()},headlineContent={Text("Tools and permissions")},leadingContent={Icon(Icons.Default.Tune,null)})
-        if(!com.meshlit.BuildProfile.coreCandidate) {
-            ListItem(headlineContent={Text("Internet search")},trailingContent={Switch(options.webTools,{onUpdate(options.copy(webTools=it))})})
-            ListItem(headlineContent={Text("Device tools")},trailingContent={Switch(options.phoneTools,{onUpdate(options.copy(phoneTools=it))})})
-            ListItem(headlineContent={Text("SSH node tools")},supportingContent={Text("Use actions delegated to enrolled nodes")},trailingContent={Switch(options.nodeTools,{onUpdate(options.copy(nodeTools=it))})})
-            val active=options.agentToolsActive && options.approvalMode==com.meshlit.chat.ChatApprovalMode.SELECTED_TOOLS
-            ListItem(headlineContent={Text("Autopilot")},supportingContent={Text(if(options.canSelectAgentMode) "Use approved tools in this chat" else "Choose compatible tools and a tool-capable route first")},
-                trailingContent={Switch(active,{if(it)confirmAuto=true else onUpdate(options.copy(approvalMode=com.meshlit.chat.ChatApprovalMode.ASK))},enabled=active || options.canSelectAgentMode)})
-            ListItem(modifier=Modifier.clickable{menu=false;onText("Write a Markdown document about ")},headlineContent={Text("Create document")})
-            for ((id,label) in listOf("create-image" to "Generate image","create-video" to "Generate video","research-topic" to "Research a topic","bot-connections" to "Bots and agents")) {
-                ListItem(modifier=Modifier.clickable{menu=false;onTool(id)},headlineContent={Text(label)})
-            }
-            ListItem(modifier=Modifier.clickable{menu=false;onTool("reset-model-autosend")},headlineContent={Text("Reset model auto-send")},supportingContent={Text("Ask before sending to named models in this chat")})
-            for(pin in pins)ListItem(modifier=Modifier.clickable{menu=false;onCustomize(pin)},headlineContent={Text(pin.title)},supportingContent={Text("/tool "+pin.command)})
-            ListItem(modifier=Modifier.clickable{menu=false;onCustomize(null)},headlineContent={Text("All tools and services")},leadingContent={Icon(Icons.Default.Tune,null)})
-            for((id,label) in listOf("models" to "Models and providers","files" to "Browse device files","devices" to "Devices and pairing","ssh" to "SSH connections","ide" to "Coding workspace","agents" to "Agent management","mcp-catalog" to "MCP tools","gateway" to "Allow model clients","providers" to "External model providers","shirudo" to "Shirudo shields")){
-                ListItem(modifier=Modifier.clickable{menu=false;onTool(id)},headlineContent={Text(label)},leadingContent={Icon(com.meshlit.ui.phone.phoneIcon(id),null)})
-            }
-        }
+        ChatSettingsHeading("Attachments", Modifier.padding(horizontal=16.dp,vertical=8.dp))
         if(!com.meshlit.BuildProfile.coreCandidate) ListItem(modifier=Modifier.clickable{menu=false;try{share.launch(projection.createScreenCaptureIntent())}catch(e:Exception){error=e.localizedMessage}},
             headlineContent={Text("Share screen")},supportingContent={Text("Switch to the screen you want. Review the captured frame before sending.")},
             leadingContent={Icon(androidx.compose.material.icons.Icons.Outlined.Screenshot,null)})
         if(!com.meshlit.BuildProfile.coreCandidate) ListItem(modifier=Modifier.clickable{menu=false;onPhoto()},headlineContent={Text("Photo from device")},supportingContent={Text("Choose a photo, review its model, then use Send")},leadingContent={Icon(Icons.Default.Image,null)})
         if(!com.meshlit.BuildProfile.coreCandidate) ListItem(modifier=Modifier.clickable{menu=false;onCamera()},headlineContent={Text("Take a photo")},supportingContent={Text("Capture, review, and ask in the normal message box")},leadingContent={Icon(Icons.Default.PhotoCamera,null)})
         ListItem(modifier=Modifier.clickable{menu=false;pick.launch(arrayOf("*/*"))},headlineContent={Text("Choose files")},supportingContent={Text("Pick any type; Meshlit checks whether this chat can read it")},leadingContent={Icon(Icons.Default.AttachFile,null)})
-        HorizontalDivider()
-        ListItem(modifier=Modifier.clickable{menu=false;onFiles()},headlineContent={Text("Browse files and folders")},supportingContent={Text("Open the file workspace; other file formats are not chat attachments yet")},leadingContent={Icon(Icons.Default.FolderOpen,null)})
+        ListItem(modifier=Modifier.clickable{val value=clipboard.getText()?.text;if(!value.isNullOrBlank()){menu=false;toChat("pasted tool",value)}else error="Copy a tool result first."},headlineContent={Text("Paste tool result")},leadingContent={Icon(Icons.Default.AttachFile,null)})
+        ChatSettingsHeading("Conversation access", Modifier.padding(horizontal=16.dp,vertical=8.dp))
+        ListItem(modifier=Modifier.clickable{menu=false;onOptions()},headlineContent={Text("Tools and permissions")},leadingContent={Icon(Icons.Default.Tune,null)})
         if(!com.meshlit.BuildProfile.coreCandidate) {
+            Text("Quick switches apply to this chat immediately. Open Tools and permissions to stage changes before saving.",
+                Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.bodySmall)
+            Column(Modifier.padding(horizontal=16.dp)) {
+                ChatToolSwitch(ChatToolGroup.WEB,options,onChange=onUpdate)
+                ChatToolSwitch(ChatToolGroup.PHONE,options,onChange=onUpdate)
+                ChatToolSwitch(ChatToolGroup.NODE,options,onChange=onUpdate)
+                val active=options.agentToolsActive && options.approvalMode==com.meshlit.chat.ChatApprovalMode.SELECTED_TOOLS
+                ChatSettingHelp("Autopilot","Selected built-in tools can run with their existing grants for this chat and app session. Restarting returns to Ask each time.",
+                    supportingText=if(options.canSelectAgentMode) null else "Choose compatible tools and a tool-capable route first.") {
+                    Switch(active,{if(it)confirmAuto=true else onUpdate(options.copy(approvalMode=com.meshlit.chat.ChatApprovalMode.ASK))},
+                        enabled=active || options.canSelectAgentMode,modifier=Modifier.semantics { contentDescription="Autopilot" })
+                }
+            }
+            ListItem(modifier=Modifier.clickable{menu=false;onTool("reset-model-autosend")},headlineContent={Text("Reset model auto-send")},supportingContent={Text("Ask before sending to named models in this chat")})
+            ChatSettingsHeading("Create and research", Modifier.padding(horizontal=16.dp,vertical=8.dp))
+            ListItem(modifier=Modifier.clickable{menu=false;onText("Write a Markdown document about ")},headlineContent={Text("Create document")})
+            for ((id,label) in listOf("create-image" to "Generate image","create-video" to "Generate video","research-topic" to "Research a topic","bot-connections" to "Bots and agents")) {
+                ListItem(modifier=Modifier.clickable{menu=false;onTool(id)},headlineContent={Text(label)})
+            }
             ListItem(modifier=Modifier.clickable{menu=false;onVision()},headlineContent={Text("Vision studio")},supportingContent={Text("Run a separate image analysis request")},leadingContent={Icon(Icons.Default.Image,null)})
             ListItem(modifier=Modifier.clickable{menu=false;onMedia()},headlineContent={Text("Generate media")},supportingContent={Text("Create images, speech or video with a configured provider")},leadingContent={Icon(Icons.Default.AutoAwesome,null)})
+            ChatSettingsHeading("Tools and workspaces", Modifier.padding(horizontal=16.dp,vertical=8.dp))
+            if(com.meshlit.BuildProfile.routeAllowed("task-sandbox"))ListItem(modifier=Modifier.clickable{menu=false;onTool("task-sandbox")},headlineContent={Text("Task sandbox")},supportingContent={Text("Run a local text, number or prediction check")})
+            for(pin in pins)ListItem(modifier=Modifier.clickable{menu=false;onCustomize(pin)},headlineContent={Text(pin.title)},supportingContent={Text("/tool "+pin.command)})
+            ListItem(modifier=Modifier.clickable{menu=false;onCustomize(null)},headlineContent={Text("All tools and services")},leadingContent={Icon(Icons.Default.Tune,null)})
+            for((id,label) in listOf("models" to "Models and providers","files" to "Browse device files","devices" to "Devices and pairing","studio-internet" to "Pair with Studio","ssh" to "SSH connections","ide" to "Coding workspace","agents" to "Agent management","mcp-catalog" to "MCP tools","gateway" to "Allow model clients","providers" to "External model providers","shirudo" to "Shirudo shields")){
+                ListItem(modifier=Modifier.clickable{menu=false;onTool(id)},headlineContent={Text(label)},leadingContent={Icon(com.meshlit.ui.phone.phoneIcon(id),null)})
+            }
         }
+        ListItem(modifier=Modifier.clickable{menu=false;onFiles()},headlineContent={Text("Browse files and folders")},supportingContent={Text("Open the file workspace; other file formats are not chat attachments yet")},leadingContent={Icon(Icons.Default.FolderOpen,null)})
     } }
     error?.let{message->AlertDialog(onDismissRequest={error=null},title={Text("Attachment could not be read")},text={Text(message)},confirmButton={TextButton(onClick={error=null}){Text("OK")}})}
 }

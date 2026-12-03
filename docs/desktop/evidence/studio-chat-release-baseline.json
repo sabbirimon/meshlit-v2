@@ -1,0 +1,61 @@
+{
+  "desktopRelease": "https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.5",
+  "publicVsixSha256": "f41857ff4818b56585af9e61c08b33c25976574c66291873966fb23db9c1ecd8",
+  "privateBaselineCommit": "469390acebfe2af9204e5f7b82de4407f43970b7",
+  "fullInstallerRelease": "https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.2",
+  "desktopInstallerSourceCommit": "b5628bf",
+  "assets": [
+    {
+      "publicAsset": "welcome.cjs",
+      "source": "companions/native-studio/extension/welcome.cjs",
+      "sha256": "cd04a18034f856fc2efdce6bb4b0d9977ce9a340d0d46f80657f1823a7d95b23",
+      "matchesBaseline": true
+    },
+    {
+      "publicAsset": "legacy/brand.cjs",
+      "source": "companions/studio-runtime/extension/brand.cjs",
+      "sha256": "34a1d72b8515bf830f3333c35fde5c7e4e49f4400428b860008f9d42b0528b73",
+      "matchesBaseline": true
+    },
+    {
+      "publicAsset": "legacy/media/meshlit.svg",
+      "source": "companions/studio-runtime/extension/media/meshlit.svg",
+      "sha256": "804f764f848e32925bd8d3de737aed16d41b374d1841bb030bef6d4e579128b5",
+      "matchesBaseline": true
+    },
+    {
+      "publicAsset": "media/meshlit.png",
+      "source": "desktopApp/src/main/resources/icons/meshlit.png",
+      "sha256": "adeaa6124d8dbbd78f7f4d0cb6cf28d29c3864e2e13ec376b634c846f8d31e7c",
+      "matchesBaseline": true
+    }
+  ],
+  "nativeLauncher": "companions/native-studio/launcher.rs",
+  "chatRenderer": "companions/native-studio/extension/welcome.cjs",
+  "default": "Open native suite with no arguments for General Chat; --workspace opens a directory in the coding IDE.",
+  "existingProfileUpdate": {
+    "method": "Install the official .5 VSIX in an isolated local editor profile, then invoke the native launcher installer arguments with the new VSIX and --force. Inspect actual installed command entry bytes after each call.",
+    "stages": [
+      {
+        "name": "public-studio5.vsix",
+        "version": "2.0.49",
+        "vsixSha256": "f41857ff4818b56585af9e61c08b33c25976574c66291873966fb23db9c1ecd8",
+        "archivedStudioSha256": "e7e35f2adfd72e524e81a91fdca5158033f86d4b05c9ba48001e9ac61bff339c",
+        "installedStudioSha256": "e7e35f2adfd72e524e81a91fdca5158033f86d4b05c9ba48001e9ac61bff339c",
+        "matches": true,
+        "tuneHandlerPresent": false,
+        "message": "Extension 'public-studio5.vsix' was successfully installed."
+      },
+      {
+        "name": "meshlit-native.vsix",
+        "version": "2.0.49",
+        "vsixSha256": "d6b244c8fc27ef01e2878795ae3b92920203ad35b3745bafc6245abf7192ef19",
+        "archivedStudioSha256": "f529bc51de049345a1b838a0e45f762c6d5fb187dae4b34e838ab9047773fb54",
+        "installedStudioSha256": "f529bc51de049345a1b838a0e45f762c6d5fb187dae4b34e838ab9047773fb54",
+        "matches": true,
+        "tuneHandlerPresent": true,
+        "message": "Extension 'meshlit-native.vsix' was successfully installed."
+      }
+    ]
+  }
+}

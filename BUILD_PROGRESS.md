@@ -2,7 +2,7 @@
 
 ## Private checkpoint for resuming development
 
-Resume by rebuilding the Studio VSIX against the final HyperL wheel and verifying the installed tuning command. Repeat the Android relay qualification on a second physical phone when available. Keep DeepInfer host execution gated until HyperL qualifies it on supported hardware. Both Android flavors built and passed lint with zero errors, 435 warnings and 19 hints each.
+The private SDK alpha03 passed four runs on the physical Galaxy A20s and AQUOS R7, including role reversal, durable recovery and all eight recipes. The tree logo and chat home match the public Studio baseline. Private development continues from its descendant, with chat-first startup, grouped controls and searchable settings. [SDK receipts](docs/architecture/evidence/2026-12-03/sdk-alpha03-artifacts.json) · [Shipped baseline](docs/desktop/evidence/studio-chat-release-baseline.json)
 
 On 256 fresh activations, relative output error for one SmolLM2-135M projection fell from 16.70% to 11.40% with the compact preset and 6.39% with the quality preset. On 407 held-out next-token targets in the full model, replacing that one projection raised agreement with the dense model from 389 to 402. The quality preset and dense model each predicted 105 reference tokens correctly. Perplexity was 77.96 and 77.95 respectively. Preparing the previous preset once reduced median CPU prompt latency from 304 ms to 261 ms on the test Mac. [Preset measurements](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-accuracy-presets.json) · [Text and timing measurements](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-prepared-text-quality.json)
 

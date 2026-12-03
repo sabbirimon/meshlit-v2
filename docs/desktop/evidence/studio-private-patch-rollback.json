@@ -1,0 +1,27 @@
+{
+  "platform": "darwin",
+  "arch": "x64",
+  "method": "Use an ephemeral test-only signing key and a local private inbox. Compile the native Rust launcher and exercise its bundled Node selector and real VSCodium VSIX installer across three isolated launches. The GUI branch of the test editor shim exits without opening a window.",
+  "optInAuto": true,
+  "releaseSequence": 101,
+  "privateUpdateNetworkRequests": 0,
+  "rollbackHold": true,
+  "blockedReplay": true,
+  "signer": "ephemeral fixture only",
+  "updateHelperSha256": "9855adc456a6717bb798b175eba014a7a810ace21eecdc629803a98fe4d5f06b",
+  "rustLauncherSourceSha256": "af3573f8f287cc2a6c8d487e369aaa1d3bef34120669254e06188e086b0576ac",
+  "stages": [
+    {
+      "selectedVsix": "f41857ff4818b56585af9e61c08b33c25976574c66291873966fb23db9c1ecd8",
+      "installedEntrypoint": "e7e35f2adfd72e524e81a91fdca5158033f86d4b05c9ba48001e9ac61bff339c"
+    },
+    {
+      "selectedVsix": "d6b244c8fc27ef01e2878795ae3b92920203ad35b3745bafc6245abf7192ef19",
+      "installedEntrypoint": "f529bc51de049345a1b838a0e45f762c6d5fb187dae4b34e838ab9047773fb54"
+    },
+    {
+      "selectedVsix": "f41857ff4818b56585af9e61c08b33c25976574c66291873966fb23db9c1ecd8",
+      "installedEntrypoint": "e7e35f2adfd72e524e81a91fdca5158033f86d4b05c9ba48001e9ac61bff339c"
+    }
+  ]
+}

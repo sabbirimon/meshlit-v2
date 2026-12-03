@@ -1,0 +1,11 @@
+{
+  "asOf": "2026-12-03T09:59:41.070Z",
+  "channel": "private-preview",
+  "auto": false,
+  "notes": {
+    "tag": "v2.0.49-studio.5",
+    "url": "https://github.com/sabbirimon/meshlit/releases/tag/v2.0.49-studio.5"
+  },
+  "decision": "This private development build requires an operator-configured signed patch inbox. Public VSIX releases are announcements only.",
+  "installed": false
+}

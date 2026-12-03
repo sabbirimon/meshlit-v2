@@ -48,7 +48,9 @@ pre { margin: .7rem 0 0; }
 <section aria-label="Runtime installation">
 <output id="installed" aria-live="polite">Reading installed runtime…</output>
 <p class="hint" id="versionHint">Checking local storage…</p>
-<div class="actions"><button class="primary" id="update" disabled>Install or update</button><button id="rollback" disabled>Roll back</button></div>
+<div class="actions"><button id="check" disabled>Check for updates</button><button class="primary" id="update" disabled>Install or update</button><button id="rollback" disabled>Roll back</button></div>
+<label><input type="checkbox" id="automatic" disabled> Install signed updates automatically</label>
+<p class="hint">Checks run at most once every six hours while the manager is open or a portable recipe starts in the foreground. A rolled-back release stays on hold until a newer release or a manual installation.</p>
 <div id="releaseFeedback"></div>
 <details><summary>Installed runtime licences and notices</summary><pre id="notices"></pre></details>
 </section>
@@ -67,6 +69,7 @@ const signingKeys = [{spki: publicKey, first: 1, last: Number.MAX_SAFE_INTEGER}]
 const $ = id => document.getElementById(id);
 const unbase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 let db, busy = false, stopped = false, pendingWorker;
+const autoInterval = 6 * 60 * 60 * 1000;
 const empty = () => ({epoch:0, highest:0, active:null, previous:null});
 
 async function verifyEnvelope(envelope) {
@@ -143,7 +146,7 @@ function commit(old, next) {
             if ((req.result?.epoch || 0) !== old.epoch) {tx.abort();return;}
             store.put({...next,epoch:old.epoch + 1},'state');
         };
-        tx.oncomplete = resolve;
+        tx.oncomplete = () => resolve({...next,epoch:old.epoch + 1});
         tx.onabort = () => reject(tx.error || Error('Installed runtime changed. Retry the operation.'));
         tx.onerror = () => reject(tx.error);
     });
@@ -229,33 +232,63 @@ async function probe(release) {
     const values = await execute(release.bytes,{format:'hyperl/1',inputs:['x'],instructions:[{output:'y',operation:'relu',inputs:['x']}],output:'y'},{x:[-2,3]});
     if (values.length !== 2 || values[0] !== 0 || values[1] !== 3) throw Error('Runtime self-test failed.');
 }
-async function update() {
-    const old = await state();
+async function channelManifest(old) {
     const envelope = JSON.parse(new TextDecoder().decode(await download('stable.json',8192)));
     const m = await verifyEnvelope(envelope);
-    if (m.sequence < old.highest || (m.sequence === old.highest && envelope.payload !== old.highestPayload)) throw Error('Channel returned an obsolete or conflicting release.');
+    if (m.sequence < old.highest || (m.sequence === old.highest && envelope.payload !== old.highestPayload))
+        throw Error('Channel returned an obsolete or conflicting release.');
+    // Remember signed metadata even when the operator only checks or a binary download fails.
+    if (m.sequence > old.highest)
+        old = await commit(old,{...old,highest:m.sequence,highestPayload:envelope.payload});
+    return {old,envelope,m};
+}
+async function checkOnly() {
+    const {old,m} = await channelManifest(await state());
+    if (old.active?.sequence === m.sequence) return 'Already up to date: '+m.version+'.';
+    if (m.sequence === old.blockedSequence) return m.version+' is held after rollback. Install manually to restore it.';
+    return 'Signed release '+m.version+' available.';
+}
+async function update(automatic = false, old) {
+    const released = await channelManifest(old || await state());
+    old = released.old;
+    const {m,envelope} = released;
     if (old.active?.sequence === m.sequence) return 'Already up to date.';
+    if (automatic && old.blockedSequence === m.sequence) return m.version+' is held after rollback.';
     const candidate = {version:m.version,sequence:m.sequence,envelope,bytes:await download(m.sha256+'.wasm',m.bytes),
         notices:await download(m.noticesSha256+'.txt',m.noticesBytes)};
     await probe(candidate);
-    await commit(old,{active:candidate,previous:old.active,highest:m.sequence,highestPayload:envelope.payload});
+    if (automatic && document.hidden) throw Error('Automatic update paused while the client is hidden.');
+    await commit(old,{...old,active:candidate,previous:old.active,blockedSequence:null});
     return 'Installed and verified '+m.version+'.';
+}
+function due(s) {
+    const elapsed = Date.now() - (s.lastAutomaticAttempt || 0);
+    return s.autoUpdates === true && (elapsed < 0 || elapsed >= autoInterval);
+}
+async function automaticUpdate() {
+    const old = await state();
+    if (document.hidden || !due(old)) return '';
+    // Reserve the interval before networking. Overlapping tabs cannot both promote a candidate.
+    const reserved = await commit(old,{...old,lastAutomaticAttempt:Date.now()});
+    return update(true,reserved);
 }
 async function rollback() {
     const old = await state();
     if (!old.previous) throw Error('No previous version on this device.');
     await probe(old.previous);
-    await commit(old,{...old,active:old.previous,previous:null});
+    await commit(old,{...old,active:old.previous,previous:null,blockedSequence:old.active.sequence});
     return 'Restored '+old.previous.version+'.';
 }
 async function render() {
     const s = await state();
     $('installed').textContent = s.active ? 'Installed '+s.active.version+(s.previous ? ' · Previous '+s.previous.version : '') : 'No portable runtime installed.';
-    $('update').textContent = s.active ? 'Check for update' : 'Install runtime';
+    $('update').textContent = s.active ? 'Install signed update' : 'Install runtime';
     $('rollback').textContent = s.previous ? 'Restore ' + s.previous.version : 'Roll back';
     $('versionHint').textContent = !s.active ? 'Install downloads the signed binary and its notices.'
         : s.previous ? 'Restore switches to the previous version offline.' : 'Ready to use offline. Your next update will keep this version for rollback.';
     $('notices').textContent = s.active ? new TextDecoder().decode(s.active.notices) : 'Not installed.';
+    $('automatic').checked = s.autoUpdates === true;
+    $('automatic').disabled = busy; $('check').disabled = busy;
     $('update').disabled = busy; $('rollback').disabled = busy || !s.previous; $('run').disabled = busy || !s.active;
 }
 async function action(work, stoppable = false) {
@@ -270,7 +303,17 @@ async function action(work, stoppable = false) {
     finally { busy=false; $('stop').disabled=true; await render(); }
 }
 $('update').disabled = true;
-$('update').onclick = () => action(update);
+$('check').onclick = () => action(checkOnly);
+$('update').onclick = () => action(() => update());
+$('automatic').onchange = () => {
+    const enabled = $('automatic').checked;
+    return action(async () => {
+        const old = await state();
+        await commit(old,{...old,autoUpdates:enabled});
+        if (enabled) return (await automaticUpdate()) || 'Automatic updates enabled.';
+        return 'Automatic updates disabled.';
+    });
+};
 $('rollback').onclick = () => action(rollback);
 $('stop').onclick = () => { stopped = true; pendingWorker?.(); };
 async function runInstalled(program, vectors) {
@@ -282,6 +325,17 @@ async function runInstalled(program, vectors) {
 }
 $('run').onclick = () => action(() => runInstalled($('program').value, $('vectors').value), true);
 const storeReady = openStore().then(async store => {db=store;await render();});
+async function onForeground() {
+    if (busy || document.hidden || window.HyperLWorkbench) return;
+    await storeReady;
+    if (!busy && due(await state())) await action(automaticUpdate);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) onForeground().catch(() => {}); });
+setInterval(() => onForeground().catch(() => {}), 15 * 60 * 1000);
+storeReady.then(() => {
+    if (location.hash === '#check') return action(checkOnly);
+    return onForeground();
+}).catch(() => {});
 async function runWorkbench(program, vectors, budgetBytes) {
     try {
         await storeReady;
@@ -291,8 +345,15 @@ async function runWorkbench(program, vectors, budgetBytes) {
         if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 16777216) throw Error('Portable ABI 1 requires a 16 MiB linear memory budget.');
         busy = true;
         stopped = false;
-        try { HyperLWorkbench.complete(await runInstalled(program, vectors)); }
-        finally { busy = false; }
+        let receipt;
+        try {
+            // A recipe-triggered update can fail offline. Keep using the last verified runtime.
+            try { await automaticUpdate(); } catch (err) {
+                $('versionHint').textContent = 'Automatic update deferred: '+String(err.message || err);
+            }
+            receipt = await runInstalled(program, vectors);
+        } finally { busy = false; await render(); }
+        HyperLWorkbench.complete(receipt);
     } catch (err) { HyperLWorkbench.complete('Failed · ' + String(err.message || err)); }
 }
 storeReady.catch(err => {$('installed').textContent='Local runtime storage unavailable: '+err.message; $('versionHint').textContent='';});

@@ -512,3 +512,24 @@ androidComponents.beforeVariants(androidComponents.selector().withBuildType("pro
 }
 
 android.sourceSets.getByName("main").assets.srcDir(rootProject.file("shared-workspace/src/jvmMain/resources"))
+
+abstract class GenerateTaskSandboxAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val scripts: ConfigurableFileCollection
+    @get:OutputDirectory abstract val destination: DirectoryProperty
+
+    @TaskAction fun generate() {
+        val folder = destination.dir("task-sandbox").get().asFile
+        folder.mkdirs()
+        scripts.files.forEach { it.copyTo(folder.resolve(it.nameWithoutExtension + ".js"), overwrite = true) }
+    }
+}
+val generateTaskSandboxAssets by tasks.registering(GenerateTaskSandboxAssets::class) {
+    scripts.from(listOf("core", "worker", "payload", "browser").map {
+        rootProject.file("companions/native-studio/extension/task-sandbox-$it.cjs")
+    })
+    destination.set(layout.buildDirectory.dir("generated/taskSandboxAssets"))
+}
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(generateTaskSandboxAssets, GenerateTaskSandboxAssets::destination)
+}

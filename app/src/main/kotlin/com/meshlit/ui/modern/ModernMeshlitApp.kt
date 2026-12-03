@@ -83,6 +83,7 @@ private enum class ModelIndicator(val label: String, val dark: Color, val light:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModernMeshlitApp() {
+    ForegroundAppUpdateChecks()
     val chats=koinInject<ChatController>()
     val state by chats.state.collectAsStateWithLifecycle()
     val library=koinInject<com.meshlit.models.ModelLibrary>()
