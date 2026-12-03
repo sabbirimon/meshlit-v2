@@ -47,34 +47,30 @@
     "sha256": "9a17f9ac58184fb07caa8b999e37b276a2f5aa816c233b221f6729e40020a371"
   },
   "latestWholeAppLint": {
-    "status": "No completed whole-app lint report for the latest pairing and composer changes.",
-    "attempts": [
-      "A shared Gradle build-cache write timed out.",
-      "A no-build-cache retry was stopped to avoid simultaneous writes while assembling the final APKs.",
-      "After all six focused tests passed, the serialized retry was stopped during V1 lint analysis to prioritize the R7 instrumentation build."
-    ],
-    "earlierSuccessfulReports": [
+    "status": "Completed successfully for both final Android debug flavors.",
+    "sourceCommit": "7456ee1",
+    "reports": [
       {
         "report": "app/build/reports/lint-results-meshlitV1Debug.xml",
-        "generatedAt": "2026-12-03T12:26:54.778484+06:00",
+        "generatedAt": "2026-12-03T17:09:21.262261+06:00",
         "severityCounts": {
-          "Warning": 435,
+          "Warning": 439,
           "Hint": 19
         },
         "errors": 0,
-        "sha256": "ab00372aa6ee85e3be2f8a7bbc68c39384a4bb09a39805816d389238289a3c20"
+        "sha256": "479d50fb397d855c6993e7d451bac30e4e9fd4eb85d6f21cabe1db36de574449"
       },
       {
         "report": "app/build/reports/lint-results-meshlitV2Debug.xml",
-        "generatedAt": "2026-12-03T12:27:25.572838+06:00",
+        "generatedAt": "2026-12-03T17:09:46.006719+06:00",
         "severityCounts": {
-          "Warning": 435,
+          "Warning": 439,
           "Hint": 19
         },
         "errors": 0,
-        "sha256": "ab00372aa6ee85e3be2f8a7bbc68c39384a4bb09a39805816d389238289a3c20"
+        "sha256": "479d50fb397d855c6993e7d451bac30e4e9fd4eb85d6f21cabe1db36de574449"
       }
     ],
-    "scope": "The earlier V1/V2 reports and their issue counts apply to the preceding source snapshot."
+    "gradle": "BUILD SUCCESSFUL in 20m 20s. 1330 actionable tasks."
   }
 }
