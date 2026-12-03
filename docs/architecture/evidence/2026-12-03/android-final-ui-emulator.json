@@ -1,0 +1,36 @@
+{
+  "device": "Disposable Android API 34 Google APIs x86_64 AVD",
+  "webView": "com.google.android.webview 113.0.5672.136",
+  "environment": "Intel Mac under concurrent build load. The guest logged a Google Play Services ANR and 2,092 skipped frames during the first activity startup.",
+  "runs": {
+    "meshlitV1": {
+      "apkSha256": "92e9c89bad658846de67e5a17ed743c4d23b11b63f954b937647d44070d698e2",
+      "installedTestApkSha256": "71bbca4d5669ce32d541f2b4c56ad01cc3862bd6bf28f2decd3f833b47c598cb",
+      "classes": {
+        "TaskSandboxTest": {
+          "state": "passed",
+          "tests": 1,
+          "reportedSeconds": 114.13,
+          "numericStats": {
+            "input": [
+              3,
+              5,
+              7
+            ],
+            "count": 3,
+            "median": 5,
+            "webViewNetworkBlocked": true,
+            "fileAccess": false,
+            "contentAccess": false
+          }
+        },
+        "ChatPermissionHelpTest": {
+          "state": "timed out without terminal result",
+          "testsReportedPassed": []
+        }
+      }
+    }
+  },
+  "scope": "The V2 x86_64 APK and app update panel were outside this disposable-emulator smoke run. Both flavors and the updater were exercised on the physical R7. See android-final-ui-r7.json.",
+  "deadline": "The host bounded each instrumentation invocation at six minutes. The remaining suite stopped after the first deadline."
+}

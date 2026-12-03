@@ -31,7 +31,7 @@ In General Chat open **+ → Models and devices → HyperL updates**. On Android
 
 ## Run an offline sandbox task
 
-From **+ → Create and export → Run a sandbox task**, or with `/sandbox`, count text, summarize numbers, or compare baseline and candidate predictions against the same labelled examples. On Android open **+ → Tools and workspaces → Task sandbox**. The fixed WebAssembly guest runs locally with no host imports. Studio agents can invoke the same tasks. [Inputs, isolation and the self-rewriting paper](docs/architecture/SANDBOX_TASKS.md) · [Measured token delays on the Mac/R7 cluster](docs/architecture/SANDBOX_TASKS.md#read-a-cluster-timing-trace)
+From **+ → Create and export → Run a sandbox task**, or with `/sandbox`, count text, summarize numbers, or compare baseline and candidate predictions against the same labelled examples. In an experimental Android build, open **+ → Tools and workspaces → Task sandbox**. The fixed WebAssembly guest runs locally with no host imports. Studio agents can invoke the same tasks. [Inputs, isolation and the self-rewriting paper](docs/architecture/SANDBOX_TASKS.md) · [Measured token delays on the Mac/R7 cluster](docs/architecture/SANDBOX_TASKS.md#read-a-cluster-timing-trace)
 
 ## Android developer SDK
 

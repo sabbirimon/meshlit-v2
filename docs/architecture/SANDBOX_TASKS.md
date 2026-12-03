@@ -19,7 +19,7 @@ For example, paste these rows into **Compare predictions** (`paired-scores`). Th
 
 The three operations execute in a fixed WebAssembly guest with no host imports. The portable guest receives bounded data and has no filesystem, credentials, network or shell. A disposable worker owns execution. The existing Android Linux VM remains a separate operator-controlled environment for workloads that need a guest OS. [Linux runtime](../runtime-and-sandbox.md)
 
-On a physical AQUOS R7, both Android debug flavors ran `[3,5,7]` in the packaged WebView worker with networking, file and content access disabled. Both returned a count of 3 and a median of 5. [APK hashes and device checks](evidence/2026-12-03/android-final-ui-r7.json)
+On a physical AQUOS R7, both Android debug flavors ran `[3,5,7]` in the packaged WebView worker with networking, file and content access disabled. Both returned a count of 3 and a median of 5. The same calculation also passed on the x86-64 Android emulator under WebView 113. [R7 APK hashes and device checks](evidence/2026-12-03/android-final-ui-r7.json) · [Emulator results](evidence/2026-12-03/android-final-ui-emulator.json)
 
 ## Read a cluster timing trace
 

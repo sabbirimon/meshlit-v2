@@ -15,7 +15,7 @@
         },
         "ChatPermissionHelpTest": {
           "passed": 4,
-          "reportedSeconds": 5.897
+          "reportedSeconds": 5.847
         },
         "AndroidAppUpdatePanelTest": {
           "passed": 2,
@@ -55,7 +55,7 @@
         },
         "ChatPermissionHelpTest": {
           "passed": 4,
-          "reportedSeconds": 5.845
+          "reportedSeconds": 5.873
         },
         "AndroidAppUpdatePanelTest": {
           "passed": 2,
@@ -85,12 +85,12 @@
       }
     }
   },
-  "releaseCheckTransport": {
-    "direct": "Both flavor checks failed on direct phone DNS; the UI reported unable to resolve api.github.com.",
-    "bridged": "The instrumentation process selected a loopback HTTP CONNECT proxy for api.github.com:443 over USB to the Mac. The APK established end-to-end HTTPS to GitHub, parsed the public release metadata and preserved its downgrade protection. Production APKs and system proxy settings were unchanged."
-  },
   "firstRuns": {
     "meshlitV1": "The first bridged updater run raised a Compose SlotTable error during test activity destruction. Repeating both tests on the identical application and instrumentation APK passed.",
     "meshlitV2": "The first sandbox test clicked before page.js registered the handler. The original test passed on retry. Waiting for onclick registration passed on both flavors."
+  },
+  "releaseCheckTransport": {
+    "direct": "Both flavor checks failed on direct phone DNS; the UI reported unable to resolve api.github.com.",
+    "bridged": "The instrumentation process selected a loopback HTTP CONNECT proxy for api.github.com:443 over USB to the Mac. The APK established end-to-end HTTPS to GitHub, parsed the public release metadata and preserved its downgrade protection. Production APKs and system proxy settings were unchanged."
   }
 }

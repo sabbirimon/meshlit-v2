@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1e58792c88d9192cc8c49166e85da3e0084e75f610070dbdaf862456a135ddc1"
+      "sha256": "4bf6cef189439541703c3f61e0dcdd993c0e3b94621521d2b5a1db5c2ec78c65"
     },
     {
       "path": "SECURITY.md",
@@ -435,7 +435,7 @@
     },
     {
       "path": "docs/architecture/SANDBOX_TASKS.md",
-      "sha256": "1ecba59f261b9906a664b7196fe05f5d464995ed751ea6708e27fd1565e9cf01"
+      "sha256": "b7d9675b0811d28002c544cb2b3a47bbd6cb95bb00156cc747629bf029366605"
     },
     {
       "path": "docs/architecture/current-state.md",
