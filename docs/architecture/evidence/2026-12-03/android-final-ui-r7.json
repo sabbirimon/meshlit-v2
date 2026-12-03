@@ -1,0 +1,96 @@
+{
+  "device": "A202SH",
+  "android": "14",
+  "api": "34",
+  "webView": "com.google.android.webview, 157.0.8103.50",
+  "flavors": {
+    "meshlitV1": {
+      "package": "com.meshlit.debug",
+      "apkSha256": "ca475f6c436eec958581fc343f7244f1be2621859b28fdfadd3dcaf6f906e511",
+      "testApkSha256": "71bbca4d5669ce32d541f2b4c56ad01cc3862bd6bf28f2decd3f833b47c598cb",
+      "tests": {
+        "TaskSandboxTest": {
+          "passed": 1,
+          "reportedSeconds": 1.067
+        },
+        "ChatPermissionHelpTest": {
+          "passed": 4,
+          "reportedSeconds": 5.897
+        },
+        "AndroidAppUpdatePanelTest": {
+          "passed": 2,
+          "reportedSeconds": 3.304
+        }
+      },
+      "releaseCheck": "v2.0.49-studio.4 predates the private Android source checkpoint.",
+      "taskSandbox": {
+        "input": [
+          3,
+          5,
+          7
+        ],
+        "count": 3,
+        "median": 5,
+        "networkBlocked": true,
+        "fileAccess": false,
+        "contentAccess": false,
+        "packagedAssetSha256": {
+          "index.html": "64ba667bd7c2c7641a245dfa2ff41bab5ec03da29546e2f6da722a5df5a280a2",
+          "page.js": "04f7a7ae0d2703065aeed9b14e7dc6926b82ec9e9591b7c504156dbeae3c2189",
+          "task-sandbox-browser.js": "ec11e537ac5a23b3acd72a716d3c648d9981189c317247809948ff28d2abc1f3",
+          "task-sandbox-core.js": "64db9d9e48bf4003168b42ebcc25548b179d42ca7f739f54c6cfb9cbce3c0b58",
+          "task-sandbox-payload.js": "aebaad2cb1ab5bb58118171034985eaf1e07d9aecdaad043f5f6f7a29fe02462",
+          "task-sandbox-worker.js": "b982b8364cb17ea4cd5fdba0264a307ad0b509d57459560d0a13598302f214a8"
+        }
+      }
+    },
+    "meshlitV2": {
+      "package": "com.meshlit.v2.debug",
+      "apkSha256": "dbbc5b825ab766caf7a9096e3d62f18089c7da8af1af57c43899e322c3013be3",
+      "testApkSha256": "e02f6875e9ccf4f2e2c56d7f77a9d6f67f8ab15f6ae06dfc793fbedcc286d2da",
+      "tests": {
+        "TaskSandboxTest": {
+          "passed": 1,
+          "reportedSeconds": 1.063
+        },
+        "ChatPermissionHelpTest": {
+          "passed": 4,
+          "reportedSeconds": 5.845
+        },
+        "AndroidAppUpdatePanelTest": {
+          "passed": 2,
+          "reportedSeconds": 2.827
+        }
+      },
+      "releaseCheck": "v2.0.49-studio.4 predates the private Android source checkpoint.",
+      "taskSandbox": {
+        "input": [
+          3,
+          5,
+          7
+        ],
+        "count": 3,
+        "median": 5,
+        "networkBlocked": true,
+        "fileAccess": false,
+        "contentAccess": false,
+        "packagedAssetSha256": {
+          "index.html": "64ba667bd7c2c7641a245dfa2ff41bab5ec03da29546e2f6da722a5df5a280a2",
+          "page.js": "04f7a7ae0d2703065aeed9b14e7dc6926b82ec9e9591b7c504156dbeae3c2189",
+          "task-sandbox-browser.js": "ec11e537ac5a23b3acd72a716d3c648d9981189c317247809948ff28d2abc1f3",
+          "task-sandbox-core.js": "64db9d9e48bf4003168b42ebcc25548b179d42ca7f739f54c6cfb9cbce3c0b58",
+          "task-sandbox-payload.js": "aebaad2cb1ab5bb58118171034985eaf1e07d9aecdaad043f5f6f7a29fe02462",
+          "task-sandbox-worker.js": "b982b8364cb17ea4cd5fdba0264a307ad0b509d57459560d0a13598302f214a8"
+        }
+      }
+    }
+  },
+  "releaseCheckTransport": {
+    "direct": "Both flavor checks failed on direct phone DNS; the UI reported unable to resolve api.github.com.",
+    "bridged": "The instrumentation process selected a loopback HTTP CONNECT proxy for api.github.com:443 over USB to the Mac. The APK established end-to-end HTTPS to GitHub, parsed the public release metadata and preserved its downgrade protection. Production APKs and system proxy settings were unchanged."
+  },
+  "firstRuns": {
+    "meshlitV1": "The first bridged updater run raised a Compose SlotTable error during test activity destruction. Repeating both tests on the identical application and instrumentation APK passed.",
+    "meshlitV2": "The first sandbox test clicked before page.js registered the handler. The original test passed on retry. Waiting for onclick registration passed on both flavors."
+  }
+}

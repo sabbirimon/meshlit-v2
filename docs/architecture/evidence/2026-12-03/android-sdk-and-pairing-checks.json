@@ -1,0 +1,80 @@
+{
+  "focusedAndroidStudioTests": {
+    "flavor": "meshlitV2Debug",
+    "suites": [
+      {
+        "className": "com.meshlit.devices.studio.StudioInvitationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "testCases": [
+          "refusesWrongFullPinBeforeOpeningTransport",
+          "verifiesIdentityAndExpiryAndRejectsNoncanonicalInvitations",
+          "rejectsDowngradeAndMismatchedHostNode"
+        ]
+      },
+      {
+        "className": "com.meshlit.devices.studio.StudioRelayTransportTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "testCases": [
+          "relayRejectsUnsecuredRemoteAndUnpinnedReconnectBeforeDial",
+          "reconstructsFragmentedTlsMessages",
+          "rejectsOversizedTlsRecordBeforeReadingThePayload"
+        ]
+      }
+    ]
+  },
+  "androidSdkReleaseLint": {
+    "report": "meshlit-sdk/build/reports/lint-results-release.xml",
+    "generatedAt": "2026-12-03T15:14:23.129302+06:00",
+    "severityCounts": {
+      "Warning": 20
+    },
+    "errors": 0,
+    "sha256": "85d0c33d886905c8be2ac73c2ad95e37b484d09b68099b6e87a64df7118c6f54"
+  },
+  "externalSampleDebugLint": {
+    "report": "examples/android-sdk/build/reports/lint-results-debug.xml",
+    "generatedAt": "2026-12-03T15:44:04.161624+06:00",
+    "severityCounts": {
+      "Warning": 29
+    },
+    "errors": 0,
+    "sha256": "9a17f9ac58184fb07caa8b999e37b276a2f5aa816c233b221f6729e40020a371"
+  },
+  "latestWholeAppLint": {
+    "status": "No completed whole-app lint report for the latest pairing and composer changes.",
+    "attempts": [
+      "A shared Gradle build-cache write timed out.",
+      "A no-build-cache retry was stopped to avoid simultaneous writes while assembling the final APKs.",
+      "After all six focused tests passed, the serialized retry was stopped during V1 lint analysis to prioritize the R7 instrumentation build."
+    ],
+    "earlierSuccessfulReports": [
+      {
+        "report": "app/build/reports/lint-results-meshlitV1Debug.xml",
+        "generatedAt": "2026-12-03T12:26:54.778484+06:00",
+        "severityCounts": {
+          "Warning": 435,
+          "Hint": 19
+        },
+        "errors": 0,
+        "sha256": "ab00372aa6ee85e3be2f8a7bbc68c39384a4bb09a39805816d389238289a3c20"
+      },
+      {
+        "report": "app/build/reports/lint-results-meshlitV2Debug.xml",
+        "generatedAt": "2026-12-03T12:27:25.572838+06:00",
+        "severityCounts": {
+          "Warning": 435,
+          "Hint": 19
+        },
+        "errors": 0,
+        "sha256": "ab00372aa6ee85e3be2f8a7bbc68c39384a4bb09a39805816d389238289a3c20"
+      }
+    ],
+    "scope": "The earlier V1/V2 reports and their issue counts apply to the preceding source snapshot."
+  }
+}

@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "dcd8d8f315585e3e6dfc9b67ded3c57bfebfbaa63c47a86c66682691f3ceb33b"
+      "sha256": "f4a8d1cce5cca5d4fb5c98cc1fbb7179be90a2495d3b4f019e2a1300bd19db21"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "dad1227bf1808aa64106ca628560f0bdbcd5fe4144d9a3e2514a3df8c5983e16"
+      "sha256": "1e58792c88d9192cc8c49166e85da3e0084e75f610070dbdaf862456a135ddc1"
     },
     {
       "path": "SECURITY.md",
@@ -411,7 +411,7 @@
     },
     {
       "path": "docs/architecture/ANDROID_STUDIO_INVITATIONS.md",
-      "sha256": "c5765af1ed6132ce838727e5bdfe1d52ccadbe200d64b4803e1962c2e905cd86"
+      "sha256": "13ca6a76e713325cd43d099326d0197fa76f3f43dbbd64b3a73b78487d7f8c00"
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
@@ -423,7 +423,7 @@
     },
     {
       "path": "docs/architecture/DEVICE_PAIRING_V2.md",
-      "sha256": "6746eb21d2b6cdcc66a8633dfda84d5a86e93211da8dd5a04c8a89dce995bda9"
+      "sha256": "7b1f08157833f4bcb3a00582d53c40cf29348422b43f75311fe60627e075a04d"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",
@@ -435,7 +435,7 @@
     },
     {
       "path": "docs/architecture/SANDBOX_TASKS.md",
-      "sha256": "c80fc0ccf59b590d8f0bc8ccd64438cc709a354b72697d3962fbe401f879e8ae"
+      "sha256": "1ecba59f261b9906a664b7196fe05f5d464995ed751ea6708e27fd1565e9cf01"
     },
     {
       "path": "docs/architecture/current-state.md",

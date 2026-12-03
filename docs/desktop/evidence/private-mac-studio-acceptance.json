@@ -24,11 +24,28 @@
   ],
   "compilerOutput": "studio-terminal-ok",
   "offlineModelReply": "Hello! How can I assist you today?",
-  "generation": "local reply received \u00b7 171.4 s elapsed \u00b7 40 input tokens \u00b7 10 output tokens \u00b7 0.6 tokens/s decode \u00b7 4096 configured context",
+  "generation": "local reply received · 171.4 s elapsed · 40 input tokens · 10 output tokens · 0.6 tokens/s decode · 4096 configured context",
   "swiftAccessibilityHelper": "Reused the previous signed helper after comparing its Swift source to the prior build and verifying the macOS signature.",
   "subsequentVsix": "c20b588026ac613238d884bdd55b7581841ae0e99910125d4ff360a5ebb5359f",
   "subsequentChecks": [
     "Desktop and touch composer accepted a multiline draft over 65,536 characters without truncation.",
     "All three sandbox tasks matched between Node and Chromium from the extracted VSIX."
-  ]
+  ],
+  "finalInstalledSuite": {
+    "platform": "darwin-x86_64",
+    "installedModelFreeBytes": 1028390877,
+    "terminal": "passed",
+    "offlineReply": "Hello! How can I assist you today?",
+    "vsixSha256": "c20b588026ac613238d884bdd55b7581841ae0e99910125d4ff360a5ebb5359f",
+    "defaultWindow": "general-chat",
+    "ready": true,
+    "visible": true,
+    "folders": 0,
+    "review": {
+      "section": "permissions",
+      "id": "microphone",
+      "status": "opened-for-user-review"
+    },
+    "generation": "local reply received · 58.0 s elapsed · 40 input tokens · 10 output tokens · 0.9 tokens/s decode · 4096 configured context"
+  }
 }

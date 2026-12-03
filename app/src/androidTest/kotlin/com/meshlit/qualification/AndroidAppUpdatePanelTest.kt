@@ -12,6 +12,12 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 
 class AndroidAppUpdatePanelTest {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
@@ -37,13 +43,34 @@ class AndroidAppUpdatePanelTest {
     }
 
     @Test fun manualCheckReadsPublicReleaseMetadata() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("liveReleaseCheck")=="true")
-        compose.setContent { MaterialTheme { ChatAccessControl(ChatOptions(),true,{},{},{}) } }
-        openFromComposer()
-        compose.onNodeWithText("Check for updates").performClick()
-        compose.waitUntil(90_000){compose.onAllNodesWithText("Check again").fetchSemanticsNodes().isNotEmpty()}
-        assertTrue(compose.onAllNodesWithText("SHA-256 ",substring=true).fetchSemanticsNodes().isNotEmpty() ||
-            compose.onAllNodesWithText("No matching Android APK",substring=true).fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithText("Open Android installer").assertDoesNotExist()
+        val arguments=InstrumentationRegistry.getArguments()
+        assumeTrue(arguments.getString("liveReleaseCheck")=="true")
+        val savedProxy=ProxySelector.getDefault()
+        // Optional USB lab transport for a phone without DNS. TLS still terminates
+        // at GitHub, and this selection is local to this instrumentation process.
+        val port=arguments.getString("releaseCheckLoopbackProxy")?.toInt()
+        if (port!=null) {
+            require(port in 1024..65535)
+            val local=Proxy(Proxy.Type.HTTP,InetSocketAddress("127.0.0.1",port))
+            ProxySelector.setDefault(object:ProxySelector() {
+                override fun select(uri:URI):List<Proxy> =
+                    if (uri.scheme=="https" && uri.host=="api.github.com") listOf(local)
+                    else savedProxy?.select(uri) ?: listOf(Proxy.NO_PROXY)
+                override fun connectFailed(uri:URI,address:SocketAddress,error:IOException) {
+                    savedProxy?.connectFailed(uri,address,error)
+                }
+            })
+        }
+        try {
+            compose.setContent { MaterialTheme { ChatAccessControl(ChatOptions(),true,{},{},{}) } }
+            openFromComposer()
+            compose.onNodeWithText("Check for updates").performClick()
+            compose.waitUntil(90_000){compose.onAllNodesWithText("Check again").fetchSemanticsNodes().isNotEmpty()}
+            assertTrue(compose.onAllNodesWithText("SHA-256 ",substring=true).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("No matching Android APK",substring=true).fetchSemanticsNodes().isNotEmpty())
+            compose.onNodeWithText("Open Android installer").assertDoesNotExist()
+        } finally {
+            if(port!=null) ProxySelector.setDefault(savedProxy)
+        }
     }
 }

@@ -19,6 +19,8 @@ For example, paste these rows into **Compare predictions** (`paired-scores`). Th
 
 The three operations execute in a fixed WebAssembly guest with no host imports. The portable guest receives bounded data and has no filesystem, credentials, network or shell. A disposable worker owns execution. The existing Android Linux VM remains a separate operator-controlled environment for workloads that need a guest OS. [Linux runtime](../runtime-and-sandbox.md)
 
+On a physical AQUOS R7, both Android debug flavors ran `[3,5,7]` in the packaged WebView worker with networking, file and content access disabled. Both returned a count of 3 and a median of 5. [APK hashes and device checks](evidence/2026-12-03/android-final-ui-r7.json)
+
 ## Read a cluster timing trace
 
 Copy the `inter_token_ms` array for one route from the recorded Mac and R7 run into **Numeric statistics**. Repeat for the second route. Using the packaged sandbox on those 15 gaps gave a median of 911 ms for the local baseline and 1,096 ms for the two-worker run. Both routes produced the same 16 tokens. This measurement describes one prompt on that hardware. [Original trace](evidence/2026-12-03/mac-r7-1p5b.json) · [Sandbox results](../desktop/evidence/sandbox-mac-r7-token-gaps.json)

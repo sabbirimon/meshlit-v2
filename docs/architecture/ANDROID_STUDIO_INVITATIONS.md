@@ -9,3 +9,5 @@ Android routes to the approved Studio relay and pins the full P-256 public key f
 The qualification script runs the production Studio server and relay on the Mac loopback interface and forwards only the relay through USB. It uses ephemeral identities and a synthetic operator approval, then verifies one saved host-side pin, replay rejection and an identity reconnect. Install the current V2 debug app and its matching Android test APK first. Run `npm ci --prefix companions/studio-relay` and then `node scripts/qualify-studio-android-pairing.cjs DEVICE /path/to/receipt.json`.
 
 The Android V2 compiled client also completed an independent JVM wire check against the desktop service. The host recorded one approval, rejected reuse of the ticket, and accepted a reconnect with the retained full pin. [JVM wire qualification](evidence/2026-12-03/studio-invite-v2-jvm.json)
+
+On December 3, 2026 the Samsung Galaxy A20s V2 debug APK completed the same invitation, replay and reconnect flow against Studio on the Mac through private USB forwarding. The receipt includes the two local APK digests. [Physical Android qualification](evidence/2026-12-03/studio-invite-v2-samsung.json)

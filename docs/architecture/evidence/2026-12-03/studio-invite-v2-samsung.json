@@ -1,0 +1,26 @@
+{
+  "client": "SM-A207F",
+  "server": "Meshlit Studio Devices",
+  "transport": "Mutual TLS 1.3 via loopback relay and private USB ADB reverse",
+  "protocol": 2,
+  "fixture": "Ephemeral peer identities and relay credential; simulated desktop approval",
+  "hostApprovals": 1,
+  "hostPinsSaved": 1,
+  "checks": [
+    "Review parser accepts the desktop-generated link",
+    "Full SPKI and host node verified",
+    "Single-use invitation replay rejected",
+    "Known full pin reconnected and matched identity"
+  ],
+  "localApks": [
+    {
+      "file": "app-meshlitV2-arm64-v8a-debug.apk",
+      "sha256": "dbbc5b825ab766caf7a9096e3d62f18089c7da8af1af57c43899e322c3013be3"
+    },
+    {
+      "file": "app-meshlitV2-debug-androidTest.apk",
+      "sha256": "989f162ec21feb1a79faba25b6cfbf5303d04b347a1eae4c4a55e9daf1261111"
+    }
+  ],
+  "physicalVerification": "Both adb installs and the complete physical instrumentation passed. The phone disconnected before an independent on-device SHA-256 readback finished."
+}

@@ -21,3 +21,5 @@ The receiving service keeps one invitation in memory. The v2 client checks its f
 If an acknowledgement is lost, issue another invitation and repeat approval. Existing saved pairs can reconnect through their original pinned identity. User-approved model access, app-control permissions and SDK compute grants have their own lifecycles. An Android SDK compute pairing remains a separate protocol from Studio device pairing.
 
 The desktop regression suite opens actual TLS sockets and exercises successful admission, wrong host key, an invalid ticket, replay, replacement, cancellation while approval is open and reconnect. Run `node --test companions/native-studio/extension/device.test.cjs` from the private checkout.
+
+The physical Galaxy A20s paired with the Mac through a private USB-forwarded relay, rejected a reused invitation and reconnected with its saved full public key. The test simulated the desktop approval and recorded exactly one approval and one saved host identity. [Android and desktop integration receipt](evidence/2026-12-03/studio-invite-v2-samsung.json)

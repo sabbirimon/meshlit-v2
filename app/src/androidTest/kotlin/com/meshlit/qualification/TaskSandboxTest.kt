@@ -31,7 +31,7 @@ class TaskSandboxTest {
             compose.activity.runOnUiThread { web.evaluateJavascript(source) { response.offer(it ?: "null") } }
             return requireNotNull(response.poll(8, TimeUnit.SECONDS))
         }
-        compose.waitUntil(30000) { eval("!!document.getElementById('run') && typeof MeshlitTaskSandbox==='object'") == "true" }
+        compose.waitUntil(30000) { eval("typeof document.getElementById('run')?.onclick==='function' && typeof MeshlitTaskSandbox==='object'") == "true" }
         eval("document.getElementById('task').value='numeric-stats';document.getElementById('data').value='[3,5,7]';document.getElementById('run').click()")
         var answer = ""
         val deadline = SystemClock.elapsedRealtime() + 30000
