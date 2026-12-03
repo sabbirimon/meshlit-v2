@@ -54,7 +54,118 @@
         }
       }
     ],
+    "configuration": {
+      "title": "HyperL LittleBit",
+      "properties": {
+        "meshlit.littleBit.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Enable packed-layer projections and CPU checkpoint conversion."
+        },
+        "meshlit.littleBit.python": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Absolute path to the Python interpreter with the private HyperL SDK installed."
+        },
+        "meshlit.littleBit.memoryMiB": {
+          "type": "integer",
+          "default": 64,
+          "minimum": 1,
+          "maximum": 512,
+          "scope": "application",
+          "description": "Tensor and arithmetic workspace budget in MiB for one selected layer."
+        },
+        "meshlit.littleBit.initialization": {
+          "type": "string",
+          "enum": [
+            "LittleBit",
+            "LittleBit-2"
+          ],
+          "default": "LittleBit",
+          "scope": "application",
+          "description": "CPU conversion initializer. LittleBit-2 applies 20 joint ITQ iterations. Both write the same packed format."
+        },
+        "meshlit.littleBit.route": {
+          "type": "string",
+          "enum": [
+            "CPU",
+            "CPU + Metal",
+            "Android CPU + Metal"
+          ],
+          "default": "CPU",
+          "scope": "application",
+          "description": "Projection hardware. Android CPU + Metal sends the first packed factor and input to the selected ADB device."
+        },
+        "meshlit.littleBit.metalBridge": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Absolute path to the built HyperL Metal bridge."
+        },
+        "meshlit.littleBit.metalDevice": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Exact Metal device name from hyperl-metal --probe."
+        },
+        "meshlit.littleBit.androidWorker": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Absolute path to the compiled Android factor executable."
+        },
+        "meshlit.littleBit.adbSerial": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Approved ADB serial for the Android CPU stage."
+        },
+        "meshlit.littleBit.maxRelativeError": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0.001,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Largest accepted relative output error during layer tuning. 0.20 means 20% on the supplied validation rows."
+        },
+        "meshlit.littleBit.maxBitsPerWeight": {
+          "type": "number",
+          "default": 1.5,
+          "minimum": 0.05,
+          "maximum": 32,
+          "scope": "application",
+          "description": "Maximum stored tensor bits per original weight for automatic tuning."
+        },
+        "meshlit.littleBit.objective": {
+          "type": "string",
+          "enum": ["latency", "accuracy"],
+          "default": "latency",
+          "scope": "application",
+          "description": "Choose the fastest passing candidate or prioritize minimum held-out output error within the configured byte budget."
+        },
+        "meshlit.littleBit.ranks": {
+          "type": "string",
+          "default": "8,32,64,128",
+          "scope": "application",
+          "description": "Comma-separated candidate ranks for automatic tuning, each no larger than the smaller layer dimension."
+        }
+      }
+    },
     "commands": [
+      {
+        "command": "meshlit.studio.littleBitProject",
+        "title": "Meshlit: Run LittleBit Projection"
+      },
+      {
+        "command": "meshlit.studio.littleBitConvert",
+        "title": "Meshlit: Convert Dense Layer on CPU"
+      },
+      {
+        "command": "meshlit.studio.littleBitTune",
+        "title": "Meshlit: Tune Packed Layer for Accuracy and Latency"
+      },
       {
         "command": "meshlit.studio.hyperlRuntime",
         "title": "Meshlit: Manage HyperL runtime"

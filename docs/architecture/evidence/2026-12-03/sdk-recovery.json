@@ -1,0 +1,30 @@
+{
+  "terminal": "A202SH",
+  "relayAndConsumer": "sdk_gphone64_x86_64",
+  "recipes": [
+    "ADD",
+    "MULTIPLY",
+    "RELU",
+    "WEIGHTED_RELU",
+    "DOT",
+    "SUM",
+    "POSITIVE_SUM",
+    "SQUARED_NORM"
+  ],
+  "dotResult": [
+    16
+  ],
+  "phases": [
+    {
+      "phase": "send",
+      "providerAndRelayPassed": true,
+      "consumerPassed": true
+    },
+    {
+      "phase": "recover",
+      "providerAndRelayPassed": true,
+      "consumerPassed": true
+    }
+  ],
+  "transport": "Pinned TLS via approved relay and private ADB forwarding"
+}

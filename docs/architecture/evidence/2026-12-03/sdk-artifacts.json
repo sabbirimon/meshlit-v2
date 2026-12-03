@@ -1,0 +1,32 @@
+{
+  "physicalWorker": {
+    "file": "app-meshlitV2-arm64-v8a-debug.apk",
+    "sha256": "a922b4bbb774969d2e8d6f90c0783b4f9a5bcf98d74097763520b2adab74eb8f",
+    "bytes": 574989218
+  },
+  "virtualRelay": {
+    "file": "app-meshlitV2-x86_64-debug.apk",
+    "sha256": "a6745d2a5d45c82220c73a164e88a04f80bcbec9222db0874f0d1ccfc3bc7de2",
+    "bytes": 568172226
+  },
+  "sdkConsumer": {
+    "file": "meshlit-sdk-consumer-debug.apk",
+    "sha256": "29616390725157a6be9ddc7438302f945fe554b4783024bec09ce32bb1f5d3a7",
+    "bytes": 1849648
+  },
+  "consumerInstrument": {
+    "file": "meshlit-sdk-consumer-debug-androidTest.apk",
+    "sha256": "f1d80e81537fb46e9ece2357e8b891627b720f5c4f60312db37d2fd7825e46ec",
+    "bytes": 938353
+  },
+  "workerInstrument": {
+    "file": "app-meshlitV2-debug-androidTest.apk",
+    "sha256": "d3b779422f9d894ddaaf4547fb11204e67ceb3e1dafeb909c59e98955f133838",
+    "bytes": 1454983
+  },
+  "clientLibrary": {
+    "file": "meshlit-sdk-0.1.0-alpha02.aar",
+    "sha256": "b3100f0cf5e306049dc61e51540c4137f6e6d3d34525edab59dfa12b9f7d059d",
+    "bytes": 37695
+  }
+}

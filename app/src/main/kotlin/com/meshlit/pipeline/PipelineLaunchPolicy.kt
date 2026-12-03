@@ -14,6 +14,19 @@ internal data class PipelineOfferScan(
     val unreachable: List<PipelinePeer>,
 )
 
+/** Prefer a direct path, then fewer hops. Only collapse independently verified paths to the same binary. */
+internal fun preferredRoutes(offers: List<Pair<PipelinePeer,NodeOffer>>): List<Pair<PipelinePeer,NodeOffer>> =
+    offers.groupBy { it.second.nodeId }.values.map { routes ->
+        if (routes.size > 1) {
+            val first = routes.first().second
+            require(first.runtimeSha256 != null && routes.all { it.second.runtimeSha256 == first.runtimeSha256 &&
+                it.second.abi == first.abi && it.second.cpuProfile == first.cpuProfile &&
+                it.second.runtimeRevision == first.runtimeRevision }) { "Conflicting routes for one worker identity" }
+        }
+        routes.minWith(compareBy<Pair<PipelinePeer,NodeOffer>> { it.second.relayPath.size }
+            .thenBy { it.first.host }.thenBy { it.first.port })
+    }
+
 /** Probe only the saved group. Certificate, token and protocol failures always abort. */
 internal suspend fun scanPipelineOffers(
     peers: List<PipelinePeer>,

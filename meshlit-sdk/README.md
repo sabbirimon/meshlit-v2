@@ -1,30 +1,46 @@
-# Meshlit Android SDK alpha
+# Meshlit Android SDK
 
-The private Android library pairs an external app with a directly reachable Meshlit worker over pinned TLS. The operator starts the worker with **Allow paired clients to run HyperL weighted ReLU** and supplies the client with the displayed certificate fingerprint and session token. The worker needs the bundled native HyperL provider. A recipe grant expires when that worker stops. The SDK carries no model, HyperL runtime, repository credential or Android service.
+The private Android AAR `com.meshlit:meshlit-sdk:0.1.0-alpha02` runs bounded HyperL recipes through a direct or relayed worker and recovers receipts after reconnect. Meshlit owns authorization, route choice and client job identity. The selected terminal's native HyperL runtime owns memory admission and numerical execution.
 
-## Build and consume
-
-From the repository root, run the following commands. The first writes a private Maven repository under the local build directory. The sample is a separate Gradle build and resolves the versioned artifact from that repository.
+## Build and pair
 
 ```sh
 ./gradlew :meshlit-sdk:publishReleasePublicationToPrivateLocalRepository
 ./gradlew -p examples/android-sdk assembleDebug assembleDebugAndroidTest
 ```
 
-Use `com.meshlit:meshlit-sdk:0.1.0-alpha01` from the private Maven repository in an Android app. Call the synchronous API on a background thread. Keep pairing tokens in private storage.
+The sample resolves the versioned Maven artifact from `build/sdk-maven`. On the terminal phone, open **Settings → Sharding and workers → Host a worker**, enable **Allow paired clients to submit and recover HyperL recipes on this worker** and start the worker. It needs the installed JNI provider. On an optional relay, pair that terminal first, then choose **Find an approved relay destination** or select it by name. Share the current endpoint, certificate fingerprint and session token privately. Each hop terminates TLS and its operator can read the request. Stopping a worker or relay ends the session grant.
+
+## Discover, run and recover
+
+Use the synchronous API on a background thread. Give discovery the endpoints the user has already approved. It queries their active routes, filters for recipe-capable workers, and prefers the shortest route to each terminal and binary identity. Routes can change between jobs. The caller selects the intended terminal. A new worker session needs a fresh grant.
 
 ```kotlin
-val worker = PairedWorker.pair(WorkerEndpoint(address, 50551, approvedFingerprint, privateToken))
-val result = worker.weightedRelu(
-    x = floatArrayOf(-1f, 2f, 3f),
-    weights = floatArrayOf(2f, 3f, 4f),
-    budgetBytes = 1L shl 20
-) { jobId ->
-    // The peer checked the request. Return false to cancel before native execution.
-    true
+val worker = PairedWorker.discover(approvedEndpoints).first { it.nodeId == approvedTerminalId }
+val jobs = RecipeJobs(context)
+val ticket = jobs.prepare(worker)
+val result = worker.submit(ticket, Recipe.DOT, listOf(
+    floatArrayOf(-1f, 2f, 3f), floatArrayOf(2f, 3f, 4f)
+), budgetBytes = 1L shl 20)
+```
+
+The dot product above returns 16. Each input vector accepts 1–256 finite FP32 values. The per-request budget is 1 byte to 16 MiB. Recipes include add, multiply, ReLU, weighted ReLU, dot, ordered sum, positive sum and squared norm. An optional readiness callback may cancel before dispatch. The original weighted ReLU call also supports peers using protocol 1.
+
+```kotlin
+for (ticket in RecipeJobs(context).pending()) {
+    val peer = PairedWorker.discover(approvedEndpoints).find {
+        it.nodeId == ticket.nodeId && it.workerSha256 == ticket.workerSha256
+    } ?: continue
+    when (val result = peer.recover(ticket)) {
+        is RecipeResult.Completed -> {
+            // Commit the result to the application's own store using ticket.id.
+            // Then call RecipeJobs(context).forget(ticket).
+        }
+        else -> { /* Surface the returned outcome to the caller. */ }
+    }
 }
 ```
 
-Each call uses one authenticated socket and one job ID. The readiness callback runs before dispatch. HyperL admits the memory budget and computes the result on the worker. A completed result includes its values, provider identity and estimated bytes. The call returns a single outcome. Losing the connection after dispatch yields `Uncertain`. The client performs no automatic retry. The alpha accepts up to 256 pairs of finite FP32 values and a budget up to 16 MiB. It has no durable remote job journal or cancellation acknowledgment after native execution begins.
+The worker stores a claim before executing and a terminal receipt before acknowledging. Replaying a committed ticket with the same inputs returns the saved outcome. Reusing it for different work is rejected. A crash between claim and receipt leaves an uncertain outcome. Recovery never silently reruns that work. Client storage allows 4,096 unconsumed tickets. The worker journal admits 65,536 records and preserves prior receipts at capacity. The API has no after-dispatch cancellation guarantee.
 
-The model-layer relay handles the native model worker protocol. The SDK recipe uses a direct worker connection. For the two-device qualification, install the V2 debug app and its test APK on the worker and both sample APKs on the consumer. Then run `python3 scripts/qualify-android-sdk.py --consumer SERIAL --worker SERIAL --output receipt.json`. Pairing credentials never enter the receipt.
+[External sample](../examples/android-sdk) · [Three-process recovery test](../scripts/qualify-sdk-recovery.py)

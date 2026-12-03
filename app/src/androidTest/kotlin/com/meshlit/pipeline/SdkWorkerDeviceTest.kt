@@ -25,10 +25,22 @@ class SdkWorkerDeviceTest {
         val settings = koin.get<SettingsRepository>()
         val old = settings.firewallFlow.first()
         val policy = old.copy(rules=listOf(PortRule("sdk-qualification",portSpec=PortSpec.Single(host.publicPort)))+old.rules)
+        val down = File(cache,"sdk-qualification-downstream.json")
+        val previousGroup = host.activeGroup()
+        val testGroup = "sdk relay qualification"
+        var target: PipelinePeer? = null
         try {
             settings.setFirewallPolicy(policy)
             withTimeout(5000) { while(koin.get<MeshlitFirewall>().portLayer != policy) delay(25) }
-            host.startWorker(allowSdkRecipe=true)
+            if (InstrumentationRegistry.getArguments().getString("asRelay") == "yes") {
+                check(testGroup !in host.groups())
+                val grant = JSONObject(down.readText())
+                check(down.delete())
+                host.setActiveGroup(testGroup)
+                val peer = PipelinePeer("127.0.0.1",grant.getInt("port"),grant.getString("fingerprint"),grant.getString("token"))
+                target = host.verifyAndSavePeer(peer).single()
+                host.startBestRelay()
+            } else host.startWorker(allowSdkRecipe=true)
             val pending = File(cache,"sdk-qualification-peer.tmp")
             pending.writeText(JSONObject().put("fingerprint",host.fingerprint()).put("token",host.pairingToken()).toString())
             check(pending.renameTo(receipt))
@@ -37,6 +49,8 @@ class SdkWorkerDeviceTest {
             receipt.delete(); stop.delete()
             File(cache,"sdk-qualification-peer.tmp").delete()
             host.stopWorker()
+            target?.let { host.removePeer(it) }
+            host.setActiveGroup(previousGroup)
             settings.setFirewallPolicy(old)
         }
     }

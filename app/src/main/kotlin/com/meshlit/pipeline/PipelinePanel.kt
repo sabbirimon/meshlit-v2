@@ -103,12 +103,13 @@ import kotlinx.coroutines.*
         if (workerTab) {
             if (com.meshlit.BuildConfig.BUNDLED_HYPERL && status.relayTarget==null) {
                 Row {
-                    Text("Allow paired clients to run HyperL weighted ReLU on this worker", Modifier.weight(1f))
+                    Text("Allow paired clients to submit and recover HyperL recipes on this worker", Modifier.weight(1f))
                     Switch(allowSdkRecipe, { allowSdkRecipe=it }, enabled=!status.worker && !status.starting)
                 }
             }
             Text(status.relayTarget?.let { "Relaying compute to $it" } ?: "Share this device’s CPU with a coordinator you approve.", style = MaterialTheme.typography.bodyMedium)
             if (!status.worker && !status.starting && !status.coordinator && peers.isNotEmpty()) {
+                OutlinedButton(onClick={action{host.startBestRelay()}}) { Text("Find an approved relay destination") }
                 Text("A relay connects a coordinator to one approved worker. This device can read the compute traffic. Share the new QR after starting the route.")
                 peers.forEach { peer ->
                     OutlinedButton(onClick={action{host.startRelay(peer)}}) { Text("Relay to ${peer.host}:${peer.port}") }

@@ -280,7 +280,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
             }
             check(ready == true && running(process)) { "Native worker did not become ready" }
             val internetAllowed=workerInternetAllowed()
-            val caps = { Json.encodeToString(offer()) }
+            val caps = { Json.encodeToString(offer().copy(recipeProtocol=if (allowSdkRecipe) 2 else 0)) }
             val policy: (String) -> Boolean = { address ->
                 (context.applicationContext as com.meshlit.MeshlitApplication).meshlitFirewall.decide(
                     address,null,if(internetAllowed) com.meshlit.core.trust.TrustTier.LOCAL_TRUSTED else null,publicPort).allowed
@@ -289,7 +289,10 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                 check(com.meshlit.BuildConfig.BUNDLED_HYPERL) { "SDK recipe requires the installed JNI provider" }
                 sessionPairingToken = randomToken()
                 val recipe = WorkerRecipe(com.meshlit.operations.OperationsControl.get(context).gate)
-                RpcTunnel.recipeWorker(certificate().first,publicPort,nativePort,pairingToken(),caps,policy,internetAllowed,::log) { socket ->
+                val durable = DurableRecipeWorker(context, com.meshlit.operations.OperationsControl.get(context).gate)
+                RpcTunnel.recipeWorker(certificate().first,publicPort,nativePort,pairingToken(),caps,policy,internetAllowed,::log, jobV2={ socket ->
+                    durable.serve(socket) { offer().let { it.nodeId to it.runtimeSha256 } }
+                }) { socket ->
                     recipe.serve(socket) { offer().let { it.nodeId to it.runtimeSha256 } }
                 }
             } else RpcTunnel.server(certificate().first,publicPort,nativePort,pairingToken(),::log,caps,policy,internetAllowed)
@@ -309,6 +312,25 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         catch(e:Exception) {stopWorkerInternal();_status.update{it.copy(error=e.message)};throw e}
         finally {_status.update{it.copy(starting=false)};stopServiceIfIdle()}
     } }
+    suspend fun startBestRelay() = withContext(Dispatchers.IO) {
+        val local = offer().nodeId
+        val peers = groupPeers()
+        val scan = withTimeout(25_000) {
+            scanPipelineOffers(peers, allowUnreachable=true) { runInterruptible { readWorker(it) } }
+        }
+        val candidates = scan.verified.filter { (_, offer) ->
+            val now = System.currentTimeMillis()
+            offer.workerAllowed && offer.runtimeRevision == ClusterNegotiation.REVISION && offer.thermalStatus < 3 &&
+                offer.observedAtMs in (now-30_000)..now && offer.relayPath.size < 3 &&
+                offer.nodeId != local && local !in offer.relayPath && ClusterNegotiation.budget(offer)>0
+        }
+        val target = preferredRoutes(candidates).minWithOrNull(
+            compareBy<Pair<PipelinePeer,NodeOffer>> { it.second.relayPath.size }
+                .thenByDescending { ClusterNegotiation.budget(it.second) }.thenBy { it.second.nodeId })
+            ?: error("No approved relay destination is ready")
+        startRelay(target.first)
+    }
+
     suspend fun startRelay(target: PipelinePeer) = lock.withLock { withContext(Dispatchers.IO) {
         com.meshlit.operations.OperationsControl.get(context).gate.requireAllowed(com.meshlit.core.common.control.ManagedFeature.CLUSTER)
         check(!active() && target in groupPeers()) { "Select an approved worker while the pipeline is idle" }
@@ -332,7 +354,7 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
                     Json.encodeToString(remote.throughRelay(ownId, System.currentTimeMillis()))
                 }, networkAllowed = { address ->
                     (context.applicationContext as com.meshlit.MeshlitApplication).meshlitFirewall.decide(address, null, null, publicPort).allowed
-                }, onError=::log)
+                }, onError=::log, allowJobs=approved.recipeProtocol >= 2)
             sessionPairingToken = token
             _status.update { it.copy(worker=true, relayTarget=target.host) }
         } catch (e: Exception) {
@@ -391,14 +413,17 @@ class PipelineHost(private val context:Context,private val inference:InferenceCo
         require(approvedGroup.size<=com.meshlit.operations.ClusterControls.get(context).state.value.pipelineWorkerLimit){"Lowered worker capacity; edit the paired workers first"}
         val observedAtElapsedMs=android.os.SystemClock.elapsedRealtime()
         val scan=withTimeoutOrNull(25_000) {
-            scanPipelineOffers(approvedGroup,allowUnreachable=repairFrom!=null) { peer ->
+            scanPipelineOffers(approvedGroup,allowUnreachable=true) { peer ->
                 runInterruptible { readWorker(peer) }
             }
         } ?: error("Approved worker checks exceeded the admission time limit")
         if(repairFrom!=null) require(scan.unreachable.any { unavailable ->
             repairFrom.workers.any { it.host==unavailable.host && it.port==unavailable.port }
         }){"No previously assigned worker was confirmed unreachable"}
-        val peerOffers=scan.verified
+        val peerOffers=preferredRoutes(scan.verified.filter { (_,node) ->
+            val now = System.currentTimeMillis()
+            node.workerAllowed && node.thermalStatus < 3 && node.observedAtMs in (now-30_000)..(now+5_000)
+        })
         val local=offer().copy(coordinatorAllowed=true,coordinatorModelSha256=hash,workerAllowed=false)
         val plan=ClusterNegotiation.plan(peerOffers.map{it.second}+local,hash,file.length(),kvBytes=kv,blocks=metadata.blocks,coordinatorParticipates=localCpu)
         val negotiatedPeers=plan.workers.mapIndexed { index,node -> peerOffers.first{it.second.nodeId==node.nodeId}.first.copy(weight=plan.weights[index]) }

@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "06b927be11fd1169bd0afa8fb5b699469eb1d013dd39612a91758a0645239fff"
+      "sha256": "19c04e1e435a3cce3c5bd4952529315f7f1b8942ff9f09251f1f233b0517600a"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -51,7 +51,7 @@
     },
     {
       "path": "FEATURE_MAP.md",
-      "sha256": "3474cff263eeff7e320c92b404018f839a54ab47a4b69a58cd3fda203e8bfeb2"
+      "sha256": "f6d1529eaf6dc0d6d3fc9a0bca88d72b036e0b22bfc93e5f040c7cf9a994008a"
     },
     {
       "path": "HYPERL.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9559be6c513f80605f9f018420daf6e9533fdef9657acc759ebcc7814d76d103"
+      "sha256": "2ec6fb4c5368bd7f348c69784f185733ae1f6840e5c20758314aeef4ccae6464"
     },
     {
       "path": "SECURITY.md",
@@ -239,7 +239,7 @@
     },
     {
       "path": "docs/DEVICE_COMPATIBILITY.md",
-      "sha256": "c5d6366355e4ddcdb30d3336a948a447c1d3cc12537f62fa1051a22e8c5ebc75"
+      "sha256": "22793dc8742e7d717fc938857c9f1f03133d0aaf2cff18bd9607ff287fa4ee06"
     },
     {
       "path": "docs/DEVICE_TESTING_2026-10-08.md",
@@ -383,7 +383,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "bd6214a2f0ec2e52badeae6da799efa756a25690868cc08cfabd3fe4da10c069"
+      "sha256": "a1df6b5829cb76871a20c0fcf5f4054f86e94bf52ae12a99c4569a31c8cd821c"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -407,11 +407,11 @@
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
-      "sha256": "e0e31041cb941e2c10dc9642e2f6d4fa074e6fb871629a7b72de7de5c3cb6f27"
+      "sha256": "370559d1e65c5ec62c27c7c31b959f5185cc09786f33589b1472790d437e83c1"
     },
     {
       "path": "docs/architecture/COMPUTE_ROUTES.md",
-      "sha256": "60cdf833ffccf3cb7d486d5e59098a9f7254678753471765867a66f749a3d7fb"
+      "sha256": "9943761b3ebfa845a76d9cabf295504783b3215de99fdd9b58adf3854fdc7a7c"
     },
     {
       "path": "docs/architecture/PRODUCTION_CHANNELS.md",
@@ -543,7 +543,7 @@
     },
     {
       "path": "docs/local-model-behavior-and-training.md",
-      "sha256": "f1f6549c7db1d62ee5e8b0da88a1fc54fc26fef535824a84331a0c24d9f81e42"
+      "sha256": "dfd349b7983a7e92ceaf7bd0c1dabb457f41ca5b3770c237ca286545e26acf1f"
     },
     {
       "path": "docs/mcp/bring-your-own-server.md",
@@ -611,7 +611,7 @@
     },
     {
       "path": "meshlit-sdk/README.md",
-      "sha256": "21d7f1aaa04f368020f61718cebe48dfa13bab63eb8bd96ca9499d0ffbe36306"
+      "sha256": "edd7437aebd4c4c000d8eaf08ccef88be7e86b0582f049df5a0e811567f7742a"
     },
     {
       "path": "ohosApp/README.md",

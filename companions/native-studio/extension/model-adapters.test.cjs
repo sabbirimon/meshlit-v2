@@ -90,3 +90,13 @@ test('Flax folder requires a local config and tokenizer and excludes custom code
     await fs.writeFile(path.join(dir,'config.json'),'{"auto_map":{"AutoModel":"custom"}}');
     assert.deepEqual((await inspect(dir)).adapters,[]);
 });
+test('packed LittleBit checkpoints have a CPU layer action and no dense generation adapter',async t=>{
+    const dir=await temp(t);
+    await fs.writeFile(path.join(dir,'model.safetensors'),'fixture');
+    await fs.writeFile(path.join(dir,'config.json'),'{"model_type":"llama"}');
+    await fs.writeFile(path.join(dir,'tokenizer.json'),'{}');
+    await fs.writeFile(path.join(dir,'littlebit_config.json'),'{"quant_mod":"LittleBitLinear","residual":true}');
+    const result=await inspect(dir);
+    assert.equal(result.format,'littlebit');
+    assert.deepEqual(result.adapters,[]);
+});

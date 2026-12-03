@@ -7,7 +7,7 @@ import java.io.IOException
 import java.util.UUID
 
 /** Synchronous API. Call over a background thread. Each invocation submits at most once. */
-class PairedWorker private constructor(private val endpoint:WorkerEndpoint, val nodeId:String, val workerSha256:String) {
+class PairedWorker private constructor(internal val endpoint:WorkerEndpoint, val nodeId:String, val workerSha256:String, val protocol:Int, val relayPath:List<String>) {
     companion object {
         fun pair(endpoint:WorkerEndpoint): PairedWorker {
             val offer = JSONObject(endpoint.capabilities())
@@ -15,9 +15,26 @@ class PairedWorker private constructor(private val endpoint:WorkerEndpoint, val 
             val id = offer.getString("nodeId")
             val digest = offer.getString("runtimeSha256")
             require(id.matches(Regex("[A-Za-z0-9_-]{1,80}")) && digest.matches(Regex("[0-9a-f]{64}")))
-            return PairedWorker(endpoint,id,digest)
+            val hops = offer.optJSONArray("relayPath")
+            val path = (0 until (hops?.length() ?: 0)).map { hops!!.getString(it) }
+            require(path.size <= 3 && (path + id).distinct().size == path.size + 1 &&
+                path.all { it.matches(Regex("[A-Za-z0-9_-]{1,80}")) })
+            return PairedWorker(endpoint,id,digest,offer.optInt("recipeProtocol",0),path)
+        }
+        /** Discover direct and relay routes through previously approved entry points. */
+        fun discover(approved: List<WorkerEndpoint>): List<PairedWorker> {
+            require(approved.size <= 64)
+            return approved.mapNotNull {
+                try { pair(it) } catch (e: IOException) { null } catch (e: IllegalStateException) { null }
+            }.filter { it.protocol >= 2 }.sortedBy { it.relayPath.size }.distinctBy { it.nodeId to it.workerSha256 }
         }
     }
+
+    fun submit(ticket: RecipeTicket, recipe: Recipe, inputs: List<FloatArray>, budgetBytes: Long,
+               readyToRun: () -> Boolean = { true }): RecipeResult =
+        exchange(ticket, recipe, inputs, budgetBytes, readyToRun)
+
+    fun recover(ticket: RecipeTicket): RecipeResult = exchange(ticket,null,emptyList(),0L) { false }
 
     /** The callback receives the job ID once the peer has checked the request. Return false to cancel before dispatch. */
     fun weightedRelu(x:FloatArray, weights:FloatArray, budgetBytes:Long,
@@ -25,6 +42,8 @@ class PairedWorker private constructor(private val endpoint:WorkerEndpoint, val 
         require(x.size in 1..256 && x.size == weights.size && x.all { it.isFinite() } && weights.all { it.isFinite() })
         require(budgetBytes in 1..16L*1024*1024)
         val id = UUID.randomUUID()
+        if (protocol >= 2) return submit(RecipeTicket(id,nodeId,workerSha256),Recipe.WEIGHTED_RELU,
+            listOf(x,weights),budgetBytes) { readyToRun(id) }
         var dispatched = false
         try {
             endpoint.open("MESHLIT_HYPERL_JOB/1").use { socket ->

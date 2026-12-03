@@ -23,7 +23,43 @@ Choose a package from the **v2.0.49-studio.2 preview**. The release includes a S
 2. Open **Chat** and send a short prompt. The reply can show elapsed time, token count and decode speed when the engine reports them.
 3. To try another model, open the Hugging Face catalog, select a repository and inspect the available files. Public, ungated downloads work as a guest. For a gated model, sign in and check access on the publisher’s model page.
 
-Android developers can pair an external app with an approved worker and run the first HyperL recipe using the private Meshlit SDK alpha. [SDK and sample app](meshlit-sdk/README.md)
+## Choosing a compute route
+
+| Scenario and problem | Where and how | What you get |
+| --- | --- | --- |
+| Compare a tiny packed checkpoint with its dense source before deploying it. | In desktop Studio Settings search for **HyperL LittleBit**. Enable it, select the Python interpreter with the private HyperL wheel installed and set a memory budget. Choose **LittleBit** or **LittleBit-2** initialization, then run **Meshlit: Convert Dense Layer on CPU**. | A new projection directory and a measured size and reconstruction error for the selected layer. Compare quality before selecting a rank. |
+| Use a phone CPU and Mac GPU for one projection. | Set the projection route to **Android CPU + Metal**, enter the approved ADB serial, Android factor executable, Metal bridge and exact GPU name. Run **Meshlit: Run LittleBit Projection**, select the packed directory, layer and JSON input row. | The R7 computes the first factor. The Mac GPU consumes the intermediate activation. Selecting **CPU** runs the same artifact locally for comparison. [Build the two helpers](https://github.com/sabbirimon/HyperL-private/blob/main/docs/LITTLEBIT.md) |
+| An Android app needs a result from a paired device across an intermittent link. | Enable HyperL recipes on the terminal, use **Find an approved relay destination** if needed, and save an SDK job ticket before submission. On reconnect, discover the same approved terminal and recover the ticket. | Eight recipes share one result protocol. The app can retrieve a committed result without repeating the calculation. [SDK and sample](meshlit-sdk/README.md) |
+| Evaluate distributing a larger GGUF model across physical devices. | In Android **Settings → Sharding and workers** pair the workers and select **Reference CPU arithmetic** on compatible builds. Check capacity and load the chosen model from **Coordinate**. | The 1.5B qualification matched 16/16 local tokens across a Mac and R7. This route is useful for testing placement and capacity. [Test results and limits](docs/architecture/COMPUTE_ROUTES.md) |
+
+In Studio run **Meshlit: Tune Packed Layer for Accuracy and Latency**. Select the dense weight, layer name, new output directory, and separate calibration and validation JSON files. Choose a third set for the final audit. Studio uses the rank candidates, relative error limit, bits-per-weight limit and memory budget in **Settings → HyperL LittleBit**.
+
+### Choosing accuracy, size and speed
+
+HyperL tuned one real SmolLM2-135M first-layer key projection using 256 token activations for calibration, 64 for selection and 128 independent rows for the final check. It tests rank, residual factors, joint alignment and fitted scales. It chooses the fastest measured candidate that satisfies the configured size and validation-error limits. If none qualifies, it leaves the dense source intact and creates no packed output.
+
+| Candidate | Packed tensor bytes | Held-out relative output error | Median CPU time per row |
+| --- | ---: | ---: | ---: |
+| Rank 8, basic initialization | 4,512 | 70.47% | 1.95 ms |
+| Rank 8, calibrated LittleBit‑2 | 4,512 | 29.44% | 2.10 ms |
+| Selected rank 128, calibrated LittleBit‑2 | 16,416 | **16.20%** | 2.18 ms |
+
+Choose the rank-eight calibrated option when storage is the constraint. The selected option met a 20% validation-error ceiling and a 1.5-bit budget and used 13.5× fewer tensor bytes than BF16. On the R7 and each Mac GPU, the selected checkpoint reproduced the packed CPU reference on four held-out inputs within **0.000003** maximum absolute error. The 128-row numbers measure a projection, while whole-model quality is measured separately. [Tuning and data splits](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-heldout-tuning.json) · [Tuned R7 and GPU receipts](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-tuned-r7-metal.json)
+
+### Measured improvements
+
+On one 192 × 576 BF16 SmolLM2 key projection, rank eight reduced weight storage from **221,184 bytes to 4,512 tensor bytes** (49.0× smaller, excluding the container header). LittleBit‑2 initialization reduced relative output error on one fixed input from **84.95% to 82.63%**. Error here is a vector norm ratio, not a percentage of incorrect predictions. A separate 40-call local CPU measurement of the same packed artifact reduced median projection time from **2.47 ms to 0.95 ms** by decoding rows in blocks. Generated-token throughput remains unmeasured for this configuration. [Accuracy and size](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-cpu-projection.json) · [Latency](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-cpu-timing.json)
+
+On 256 fresh activations, relative output error for one SmolLM2-135M projection fell from 16.70% to 11.40% with the compact preset and 6.39% with the quality preset. On 407 held-out next-token targets in the full model, replacing that one projection raised agreement with the dense model from 389 to 402. The quality preset and dense model each predicted 105 reference tokens correctly. Perplexity was 77.96 and 77.95 respectively. Preparing the previous preset once reduced median CPU prompt latency from 304 ms to 261 ms on the test Mac. [Preset measurements](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-accuracy-presets.json) · [Text and timing measurements](https://github.com/sabbirimon/HyperL-private/blob/main/docs/evidence/littlebit-prepared-text-quality.json)
+
+DeepInfer fits as an optional backend on a dedicated Linux host with supported NVIDIA SM100 or Ascend 950 hardware. HyperL can check checkpoint staging offline. Meshlit has no qualified DeepInfer execution route yet. [Requirements and preflight](https://github.com/sabbirimon/HyperL-private/blob/main/docs/DEEPINFER.md)
+
+
+### Training and deployment
+
+For a task such as summarizing repair notes, start with a local Transformers base model, its tokenizer and a private instruction dataset. In Meshlit, pair the training host in **Settings → SSH**, then set absolute Python, training companion and workspace paths in **Settings → Fine-tuning**. Prepare at least ten Alpaca JSONL rows with `instruction`, optional `input` and `output`. Keep a separate evaluation set. Run the host diagnostic, launch a LoRA or QLoRA job, and use its saved job ID to inspect the actual host result. Evaluate the adapter on held-out tasks before exporting for deployment. [Host setup and supported parameters](https://github.com/sabbirimon/meshlit-private/blob/main/companions/training/README.md)
+
+For LittleBit-specific whole-model quantization-aware training, the research workflow uses a supported base model, a training corpus and a configured training host. The published training entry point is `main.py`. Set `--use_itq True` for LittleBit‑2, then evaluate the checkpoint and export its packed tensors. HyperL can inspect and run a selected compatible projection locally. The R7/Metal route executes forward projections. It has no model-wide backward pass, optimizer or distributed training implementation. [Upstream training and evaluation](https://github.com/SamsungLabs/LittleBit/tree/8d119d30b64c25f8750f82cceeb7bd0044221b78#train-a-model)
 
 ## What you can do
 

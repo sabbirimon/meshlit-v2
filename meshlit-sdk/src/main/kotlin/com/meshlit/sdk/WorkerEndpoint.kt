@@ -44,6 +44,7 @@ class WorkerEndpoint(val host:String, val port:Int, fingerprint:String, private 
             return socket
         } catch (e:Exception) { socket.close(); throw e }
     }
+    fun openRecipeSocket(durable: Boolean): SSLSocket = open(if (durable) "MESHLIT_HYPERL_JOB/2" else "MESHLIT_HYPERL_JOB/1")
     fun openComputeSocket(): SSLSocket = open("MESHLIT_LAYER_RPC/1")
     fun capabilities():String = open("MESHLIT_LAYER_CAPS/1").use { socket ->
         val input = DataInputStream(socket.inputStream)

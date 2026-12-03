@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "operations": [
     "SETTINGS_READ",
     "SETTINGS_PATCH",
@@ -1440,8 +1440,8 @@
     },
     {
       "id": "android-worker-sdk",
-      "title": "External Android worker SDK",
-      "status": "Device-qualified private alpha",
+      "title": "Direct and relayed Android recipe SDK",
+      "status": "Private alpha02",
       "sources": [
         "meshlit-sdk/src/main/kotlin/com/meshlit/sdk/PairedWorker.kt",
         "app/src/main/kotlin/com/meshlit/pipeline/WorkerRecipe.kt",
@@ -1452,13 +1452,13 @@
         "meshlit-sdk/README.md"
       ],
       "limitations": [
-        "Direct worker and bounded weighted ReLU only."
+        "Recovery returns uncertainty if the worker died after claiming a job and before persisting its result."
       ]
     },
     {
       "id": "approved-compute-relays",
       "title": "Approved native compute relays and CPU reproducibility",
-      "status": "One relay device-qualified. Reference CPU qualified on a pinned model and prompt.",
+      "status": "Approved route discovery and two qualified mixed-CPU model fixtures.",
       "sources": [
         "app/src/main/kotlin/com/meshlit/pipeline/PipelineHost.kt",
         "core-inference/src/main/kotlin/com/meshlit/core/inference/pipeline/ClusterNegotiation.kt",
@@ -1469,7 +1469,22 @@
         "docs/architecture/COMPUTE_ROUTES.md"
       ],
       "limitations": [
-        "Operators select relays. The reference CPU profile reduces throughput."
+        "Automatic mixed placement is restricted to reviewed reference profiles and model digests."
+      ]
+    },
+    {
+      "id": "studio-littlebit",
+      "title": "LittleBit and LittleBit-2 projection settings",
+      "status": "CPU conversion and physical Android CPU / Metal projection qualified",
+      "sources": [
+        "companions/native-studio/extension/littlebit.cjs"
+      ],
+      "authority": [],
+      "docs": [
+        "docs/USER_GUIDE.md"
+      ],
+      "limitations": [
+        "Layer projection and conversion. Full-model generation and quality remain separate qualifications."
       ]
     }
   ],

@@ -105,7 +105,7 @@ unlock:
   - Voice agent (speech-to-text + LLM + text-to-speech round-trip)
   - Vision agent (camera capture + captioning)
   - Sharded inference (4-phone load balanced over LAN)
-  - Cooperative LoRA training (ring all-reduce)
+  - Host-managed LoRA training through a paired Linux/macOS training host
 
 ### Tier B — high-end phone (FULL)
 - **Tier tag:** `FULL`
@@ -206,8 +206,8 @@ unlock:
 | Voice agent (STT)                    | ✅ | ✅ | ⚠️ partial | ❌ | — |
 | Vision agent (camera + caption)      | ✅ | ✅ | ❌ | ❌ | — |
 | Image generation (Stable Diffusion)  | ✅ | ⚠️ slow | ❌ | ❌ | — |
-| Cooperative LoRA training (2 peers)  | ✅ | ✅ | ❌ | ❌ | — |
-| Cooperative LoRA training (4 peers)  | ✅ | ⚠️ | ❌ | ❌ | — |
+| Phone LoRA training (2 peers) | Unavailable | Unavailable | Unavailable | Unavailable | — |
+| Phone LoRA training (4 peers) | Unavailable | Unavailable | Unavailable | Unavailable | — |
 | Sharded inference (4-phone)          | ✅ | ✅ | ❌ | ❌ | — |
 | MCP server (Claude desktop bridge)   | ✅ | ✅ | ✅ | ✅ | ✅ |
 | OpenRouter fallback (cloud)          | ✅ | ✅ | ✅ | ✅ | ✅ |

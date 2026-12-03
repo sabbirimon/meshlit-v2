@@ -91,3 +91,9 @@ remain algorithm contract checks, not evidence that phones train weights.
 - Implement host reboot/orphan reconciliation, resumable optimizer/checkpoints
   and cooperative distributed training separately. Phone-cluster inference and
   portable KV/task recovery remain the main core acceptance priority.
+
+### Training and deployment
+
+For a task such as summarizing repair notes, start with a local Transformers base model, its tokenizer and a private instruction dataset. In Meshlit, pair the training host in **Settings → SSH**, then set absolute Python, training companion and workspace paths in **Settings → Fine-tuning**. Prepare at least ten Alpaca JSONL rows with `instruction`, optional `input` and `output`. Keep a separate evaluation set. Run the host diagnostic, launch a LoRA or QLoRA job, and use its saved job ID to inspect the actual host result. Evaluate the adapter on held-out tasks before exporting for deployment. [Host setup and supported parameters](https://github.com/sabbirimon/meshlit-private/blob/main/companions/training/README.md)
+
+For LittleBit-specific whole-model quantization-aware training, the research workflow uses a supported base model, a training corpus and a configured training host. The published training entry point is `main.py`. Set `--use_itq True` for LittleBit‑2, then evaluate the checkpoint and export its packed tensors. HyperL can inspect and run a selected compatible projection locally. The R7/Metal route executes forward projections. It has no model-wide backward pass, optimizer or distributed training implementation. [Upstream training and evaluation](https://github.com/SamsungLabs/LittleBit/tree/8d119d30b64c25f8750f82cceeb7bd0044221b78#train-a-model)

@@ -65,3 +65,7 @@ The experimental Qwen3 ASMBIN backend runs on a Linux x86-64 CPU. A future Meshl
 ## December 2 Android client qualification
 
 An external application used the versioned Meshlit Android SDK to call the physical R7 from an x86-64 Android emulator. The client chose when to dispatch its job. The approved worker reused the existing Meshlit operation gate and HyperL controller, which reported native identity, memory admission and values. At the dispatch boundary an interrupted connection yielded an uncertain client outcome. The alpha supports a direct weighted ReLU request. Separate tests cover model-layer relaying, trust revocation and the mixed-architecture reference CPU profile. [SDK receipt](evidence/2026-12-02/sdk-consumer.json) · [Route and numerical qualification](COMPUTE_ROUTES.md)
+
+## December 3 integration
+
+Meshlit owns approved recipe routes, client tickets and the user-visible outcome. HyperL owns factor preparation, numerical kernels and memory admission. The SDK now forwards jobs across an approved relay and recovers the terminal receipt after fresh pairing. Studio can invoke the separately installed HyperL wheel for local conversion or projection. [SDK recovery evidence](evidence/2026-12-03/sdk-recovery.json) · [Route and placement limits](COMPUTE_ROUTES.md)

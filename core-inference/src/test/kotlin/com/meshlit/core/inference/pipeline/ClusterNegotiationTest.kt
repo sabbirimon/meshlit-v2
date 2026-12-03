@@ -4,6 +4,17 @@ import org.junit.Assert.*
 class ClusterNegotiationTest {
     private val hash="a".repeat(64)
     private fun node(id:String,ram:Long=4L*1024*1024*1024)=NodeOffer(id,"arm64-v8a",ram,ram,ClusterNegotiation.REVISION,true,observedAtMs=1000)
+    @Test fun automaticMixedCpuRequiresQualifiedArtifactAndProfile() {
+        val qualified = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+        fun plan(model: String, profile: String): NegotiatedCluster {
+            val master = node("m").copy(abi="x86_64",cpuProfile=profile,coordinatorAllowed=true,coordinatorModelSha256=model)
+            return ClusterNegotiation.plan(listOf(master,node("a").copy(cpuProfile=profile),node("b").copy(cpuProfile=profile)),
+                model,1_117_320_736,1000)
+        }
+        assertEquals(2,plan(qualified,"ref-v1").workers.size)
+        assertThrows(IllegalArgumentException::class.java) { plan(qualified,"optimized") }
+        assertThrows(IllegalArgumentException::class.java) { plan("f".repeat(64),"ref-v1") }
+    }
     @Test fun receiptUsesPeerSampleAgeAcrossClockSkew() {
         val offer = node("w").copy(observedAtMs = 999999999L)
         assertEquals(990L, offer.copy(sampleAgeMs=4).atReceipt(1000,6).observedAtMs)

@@ -447,4 +447,6 @@ Earlier machine-readable inventory: **88 feature areas, 38 durable operations an
 
 ## December 2026 compute qualification
 
-The machine-readable map now lists 108 feature areas, 39 operations and 42 modules. The new entries cover approved compute relays, the opt-in reference CPU build and the private Android worker SDK. [Route evidence](docs/architecture/COMPUTE_ROUTES.md) · [SDK qualification](docs/architecture/evidence/2026-12-02/sdk-consumer.json)
+The December 2 inventory listed 108 feature areas, 39 operations and 42 modules. The new entries cover approved compute relays, the opt-in reference CPU build and the private Android worker SDK. [Route evidence](docs/architecture/COMPUTE_ROUTES.md) · [SDK qualification](docs/architecture/evidence/2026-12-02/sdk-consumer.json)
+
+The December 3 map lists 109 areas, including Studio packed conversion, optional Android CPU and Metal projection, and durable SDK jobs across approved relays. [Scenarios](README.md#choosing-a-compute-route)

@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 group = "com.meshlit"
-version = "0.1.0-alpha01"
+version = "0.1.0-alpha02"
 android {
     namespace = "com.meshlit.sdk"
     compileSdk = 37

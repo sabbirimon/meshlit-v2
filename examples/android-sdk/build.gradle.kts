@@ -15,7 +15,7 @@ android {
     }
 }
 dependencies {
-    implementation("com.meshlit:meshlit-sdk:0.1.0-alpha01")
+    implementation("com.meshlit:meshlit-sdk:0.1.0-alpha02")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

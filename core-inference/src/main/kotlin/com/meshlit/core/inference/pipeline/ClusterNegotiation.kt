@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
     val deviceClass:String="phone",val backend:String="CPU",val cpuThreads:Int=2,
     val workerStartedAtMs:Long?=null,
     val runtimeSha256:String?=null,val sampleAgeMs:Long?=null,
-    val relayPath:List<String> = emptyList(),val cpuProfile:String="optimized",
+    val recipeProtocol:Int=0, val relayPath:List<String> = emptyList(),val cpuProfile:String="optimized",
 )
 /** Ordered from the nearest relay to the executing worker. Nodes are approved on each hop. */
 fun NodeOffer.throughRelay(relayId: String, nowMs: Long): NodeOffer {
@@ -34,6 +34,15 @@ data class NegotiatedCluster(val coordinatorId:String,val workers:List<NodeOffer
  * Capability snapshots are admission estimates, not memory reservations. */
 object ClusterNegotiation {
     const val REVISION="4df29be4f4c3673f428170fda944a5b19f743bb8"
+    private val referenceModels = setOf(
+        "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+        "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    )
+    private fun abiFamily(abi: String) = when (abi) {
+        "arm64-v8a", "aarch64", "arm64" -> "arm64"
+        "x86_64", "amd64" -> "x86_64"
+        else -> abi
+    }
     fun budget(offer:NodeOffer):Long=(offer.freeMemoryBytes*0.65).toLong().minus(256L*1024*1024).coerceAtLeast(0)
     fun plan(offers:List<NodeOffer>,modelSha256:String,modelBytes:Long,nowMs:Long=System.currentTimeMillis(),kvBytes:Long=0,blocks:Int?=null,manualLayers:Map<String,Int>?=null,coordinatorParticipates:Boolean=false):NegotiatedCluster {
         require(!coordinatorParticipates || blocks!=null && manualLayers==null){"Coordinator CPU placement needs block metadata and automatic layer allocation"}
@@ -53,6 +62,9 @@ object ClusterNegotiation {
             ?: error("No approved coordinator has the selected model")
         require(master.cpuProfile in setOf("optimized", "ref-v1")) { "Unknown coordinator CPU profile" }
         var workers=compatible.filter{it.workerAllowed && it.nodeId!=master.nodeId && budget(it)>0 && it.cpuProfile==master.cpuProfile
+            && (manualLayers != null || abiFamily(it.abi) == abiFamily(master.abi) ||
+                (master.cpuProfile == "ref-v1" && modelSha256 in referenceModels &&
+                 setOf(abiFamily(it.abi),abiFamily(master.abi)) == setOf("arm64","x86_64")))
             && master.nodeId !in it.relayPath && it.relayPath.size <= 3 && (it.relayPath + it.nodeId).distinct().size == it.relayPath.size+1}
             .sortedBy{it.nodeId}
         require(workers.size>=if(coordinatorParticipates)1 else 2){"Not enough fresh, compatible, approved workers for this placement mode"}

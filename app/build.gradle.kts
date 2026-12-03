@@ -275,6 +275,7 @@ dependencies {
     implementation(project(":core-flags"))
     implementation(project(":core-trust"))
     implementation(project(":core-discovery"))
+    implementation(project(":meshlit-sdk"))
     implementation(project(":core-inference"))
     implementation(project(":core-mcp"))
     implementation(project(":core-federation"))

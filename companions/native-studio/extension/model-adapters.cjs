@@ -7,6 +7,7 @@ const {constants} = require('node:fs');
 const contract = 'meshlit.model-adapters/1';
 const families = {
     gguf: ['GGUF', 'llama.cpp', ['gguf']],
+    littlebit: ['LittleBit packed factors', 'HyperL CPU layer projection', []],
     safetensors: ['SafeTensors', 'Transformers or Ollama', ['safetensors']],
     pytorch: ['PyTorch checkpoint', 'Trusted PyTorch conversion', ['pt', 'pth']],
     flax: ['Flax MessagePack', 'Flax/JAX', ['msgpack']],
@@ -176,6 +177,11 @@ async function inspect(source,hint) {
         if(shards.size>128||[...shards].some(n=>!n.endsWith('.safetensors')||!entries.has(n)))throw Error('Missing or unsupported SafeTensors shard');
     }
     if(weights.length){
+        if(entries.has('littlebit_config.json') || config.quant_mod==='LittleBitLinear'){
+            const lb=entries.has('littlebit_config.json')?await metadata(path.join(dir,'littlebit_config.json')):config;
+            if(lb.quant_mod!=='LittleBitLinear' || typeof lb.residual!=='boolean')throw Error('Invalid LittleBit factor configuration');
+            return result(dir,'littlebit','packed checkpoint declaration',{quantization:['LittleBit'],adapters:[]});
+        }
         const mlx=!!(config.quantization?.group_size && config.quantization?.bits && !config.quantization_config);
         const rwkv=/^rwkv/i.test(config.model_type||'');
         const prep=(!indexed || index==='model.safetensors.index.json') && configured && (!mlx || config.model_file == null);
