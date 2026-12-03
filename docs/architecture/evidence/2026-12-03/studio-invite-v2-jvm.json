@@ -1,0 +1,18 @@
+{
+  "host": "Actual Studio device service on macOS",
+  "client": "Android V2 compiled Kotlin classes on macOS JDK 21",
+  "relay": "Studio loopback relay",
+  "authentication": "P-256 full SPKI pin over mutual TLS 1.3",
+  "ephemeralIdentities": true,
+  "hostApprovals": 1,
+  "hostPinsSaved": 1,
+  "checks": [
+    "Android V2 compiled parser consumed the actual desktop invitation and rejected 7 malformed or expired cases.",
+    "Compiled Android transport on JDK 21 completed Studio mutual TLS 1.3 invitation pairing and pinned reconnect; reused ticket rejected; exactly one host approval and saved identity."
+  ],
+  "clientClassSha256": {
+    "StudioInvitation$Companion.class": "ea4af51980dbaa3ffea580e08461eb781ad6f2bfac172d90557a1c9c232f25db",
+    "StudioInvitation.class": "593b9fe96a2ae8a08210cc7fee9b55619150e9f5ad7ff5356821700f00f4f90d",
+    "StudioRelayClientKt.class": "82d7271609d4d989330333dca22ffdbdc75abc0b15e4973988201ad32f095eac"
+  }
+}

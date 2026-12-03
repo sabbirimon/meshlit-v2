@@ -1,6 +1,6 @@
 {
   "scope": "Three original inputs, one fresh worker per task. Shared import-free guest and marshal code in Node/Chromium. Times include worker startup, initialization, and return on a busy host; no throughput claim.",
-  "vsixSha256": "1e5e7daad9aeca8d5c46d1b8c2265840c8ec6360572cc948049f345bc8609a96",
+  "vsixSha256": "c20b588026ac613238d884bdd55b7581841ae0e99910125d4ff360a5ebb5359f",
   "node": "v24.18.0",
   "platform": "darwin",
   "architecture": "x64",
@@ -37,7 +37,7 @@
         "words": 3,
         "lines": 2
       },
-      "workerAndTaskMs": 511.1
+      "workerAndTaskMs": 319.4
     },
     "paired-scores": {
       "value": {
@@ -50,7 +50,7 @@
         "candidateAccuracy": 1,
         "accuracyDelta": 0.5
       },
-      "workerAndTaskMs": 662.9
+      "workerAndTaskMs": 289.1
     },
     "numeric-stats": {
       "value": {
@@ -61,7 +61,7 @@
         "p95": 21,
         "max": 21
       },
-      "workerAndTaskMs": 548.4
+      "workerAndTaskMs": 288.9
     }
   },
   "browser": {
@@ -72,7 +72,7 @@
         "words": 3,
         "lines": 2
       },
-      "workerAndTaskMs": 139.5
+      "workerAndTaskMs": 133
     },
     "paired-scores": {
       "value": {
@@ -85,7 +85,7 @@
         "candidateAccuracy": 1,
         "accuracyDelta": 0.5
       },
-      "workerAndTaskMs": 128.4
+      "workerAndTaskMs": 117.6
     },
     "numeric-stats": {
       "value": {
@@ -96,7 +96,7 @@
         "p95": 21,
         "max": 21
       },
-      "workerAndTaskMs": 116.1
+      "workerAndTaskMs": 110.9
     }
   }
 }

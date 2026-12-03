@@ -4,8 +4,38 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import signal
+import time
 import sys
 import tempfile
+
+
+def run_probe(command, completed, timeout, env=None):
+    """Release a disposable macOS workbench after the extension finishes its checks."""
+    if platform.system() != "Darwin":
+        subprocess.run(command, env=env, timeout=timeout, check=True)
+        return
+    process = subprocess.Popen(command, env=env, start_new_session=True)
+    deadline = time.monotonic() + timeout
+    try:
+        while process.poll() is None:
+            if completed.is_file():
+                return
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(command, timeout)
+            time.sleep(0.5)
+        if process.returncode:
+            raise subprocess.CalledProcessError(process.returncode, command)
+        if not completed.is_file():
+            raise RuntimeError("Workbench exited before the extension completed its checks")
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            try:
+                process.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
 
 
 def check_home(client):
@@ -42,9 +72,10 @@ exports.run=async()=>{
             const inspected=await vscode.lm.invokeTool('meshlit_inspect_settings',{input:{section:'permissions'}});
             const after=JSON.parse(inspected.content[0].value).sections[0].controls.find(control=>control.id==='microphone');
             if(after.allowed!==microphone.allowed)throw Error('Review changed a permission');
-            fs.writeFileSync(path.join(__dirname,'home.json'),JSON.stringify({...s,appName:vscode.env.appName,review:requested,catalog}));
             for(const id of ['settings','tools','management','models'])await vscode.commands.executeCommand('meshlit.studio.'+id);
             await vscode.commands.executeCommand('meshlit.studio.chat');
+            fs.writeFileSync(path.join(__dirname,'home.part'),JSON.stringify({...s,appName:vscode.env.appName,review:requested,catalog}));
+            fs.renameSync(path.join(__dirname,'home.part'),path.join(__dirname,'home.json'));
             return;
         }
         await new Promise(r=>setTimeout(r,150));
@@ -53,7 +84,7 @@ exports.run=async()=>{
 };
 """)
         try:
-            subprocess.run([client,"--self-test-home",work],check=True,timeout=420)
+            run_probe([client,"--self-test-home",work], probe/"home.json", timeout=420)
         except (subprocess.TimeoutExpired,subprocess.CalledProcessError):
             steps=probe / "steps.log"
             print("Last home checks:",steps.read_text() if steps.exists() else "test extension did not activate",flush=True)
@@ -113,16 +144,17 @@ exports.run = async () => {
         while(Date.now()<until) {
             if(fs.existsSync(path.join(folder,'compiler.failed')))throw Error(fs.readFileSync(path.join(folder,'compiler.txt'),'utf8').slice(-4000));
             const file=path.join(folder,'result.txt');
-            if (fs.existsSync(file) && fs.readFileSync(file,'utf8').trim()==='studio-terminal-ok') return;
+            if (fs.existsSync(file) && fs.readFileSync(file,'utf8').trim()==='studio-terminal-ok') break;
             await new Promise(r=>setTimeout(r,300));
         }
-        throw Error('Bundled C compiler and IDE terminal did not produce expected result');
+        if (!fs.existsSync(path.join(folder,'result.txt')) || fs.readFileSync(path.join(folder,'result.txt'),'utf8').trim() !== 'studio-terminal-ok') throw Error('Bundled C compiler and IDE terminal did not produce expected result');
     } finally { term.dispose(); api?.unload(); }
+    fs.writeFileSync(path.join(folder,'complete'),'passed');
 };
 """)
         env = {k:v for k,v in os.environ.items() if k not in {"JAVA_HOME","JDK_HOME","CLASSPATH","JDK_JAVA_OPTIONS","ELECTRON_RUN_AS_NODE"}}
         try:
-            subprocess.run([client,"--self-test",work],env=env,check=True,timeout=660)
+            run_probe([client,"--self-test",work], project/"complete", env=env, timeout=660)
         except (subprocess.SubprocessError, OSError):
             for item in [project/"progress.txt",project/"compiler.txt", *sorted((work/"profile/settings/logs").rglob("exthost.log"))]:
                 if item.is_file():

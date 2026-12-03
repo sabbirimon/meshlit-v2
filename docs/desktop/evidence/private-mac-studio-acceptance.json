@@ -1,0 +1,34 @@
+{
+  "app": "Meshlit Studio",
+  "platform": "macOS x86_64",
+  "suiteBaseCommit": "469390acebfe2af9204e5f7b82de4407f43970b7",
+  "firstTestedVsix": "1e5e7daad9aeca8d5c46d1b8c2265840c8ec6360572cc948049f345bc8609a96",
+  "chatWindow": {
+    "appName": "Meshlit Studio",
+    "defaultWindow": "general-chat",
+    "ready": true,
+    "visible": true,
+    "folders": 0,
+    "review": {
+      "section": "permissions",
+      "id": "microphone",
+      "status": "opened-for-user-review"
+    }
+  },
+  "settingsSections": 5,
+  "sandboxNumericMedian": 5,
+  "input": [
+    3,
+    5,
+    7
+  ],
+  "compilerOutput": "studio-terminal-ok",
+  "offlineModelReply": "Hello! How can I assist you today?",
+  "generation": "local reply received \u00b7 171.4 s elapsed \u00b7 40 input tokens \u00b7 10 output tokens \u00b7 0.6 tokens/s decode \u00b7 4096 configured context",
+  "swiftAccessibilityHelper": "Reused the previous signed helper after comparing its Swift source to the prior build and verifying the macOS signature.",
+  "subsequentVsix": "c20b588026ac613238d884bdd55b7581841ae0e99910125d4ff360a5ebb5359f",
+  "subsequentChecks": [
+    "Desktop and touch composer accepted a multiline draft over 65,536 characters without truncation.",
+    "All three sandbox tasks matched between Node and Chromium from the extracted VSIX."
+  ]
+}

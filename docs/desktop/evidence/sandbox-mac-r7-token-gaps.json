@@ -1,0 +1,25 @@
+{
+  "task": "numeric-stats",
+  "measurement": "Recorded inter-token gaps in milliseconds, 15 per route during one 16-token generation. The sandbox summarized the existing run.",
+  "source": "docs/architecture/evidence/2026-12-03/mac-r7-1p5b.json",
+  "sourceSha256": "4cc333c1afa17375b329db1670a41311da17cd03a829b6e1e0c6d187b7a6e9c4",
+  "vsixSha256": "c20b588026ac613238d884bdd55b7581841ae0e99910125d4ff360a5ebb5359f",
+  "result": {
+    "baseline": {
+      "count": 15,
+      "min": 840.8970629998294,
+      "mean": 946.993697466678,
+      "median": 910.9102829997937,
+      "p95": 1202.7140809996126,
+      "max": 1202.7140809996126
+    },
+    "two_workers": {
+      "count": 15,
+      "min": 1054.2071069994563,
+      "mean": 1143.6074963999997,
+      "median": 1096.1710999999923,
+      "p95": 1738.1365629998982,
+      "max": 1738.1365629998982
+    }
+  }
+}

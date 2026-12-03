@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "c400d09801263d212f1010e6afc6b739427d2ba2e659eef9b4c1bec92cd5616d"
+      "sha256": "dcd8d8f315585e3e6dfc9b67ded3c57bfebfbaa63c47a86c66682691f3ceb33b"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1bea575842e5b87f711ebf9dacb0be23966824ef9285bd9679db0548986ea03d"
+      "sha256": "dad1227bf1808aa64106ca628560f0bdbcd5fe4144d9a3e2514a3df8c5983e16"
     },
     {
       "path": "SECURITY.md",
@@ -259,7 +259,7 @@
     },
     {
       "path": "docs/GUI_WORKFLOWS.md",
-      "sha256": "cebe8be4d15ba37ae578808f02206b773b6b60485931ff81b67635a61e5abbd2"
+      "sha256": "9eadecf26fd35eec601e72e134df4f29d744b5323119973b6c3d0ded203a7db4"
     },
     {
       "path": "docs/LINUX_DISTRIBUTIONS_AND_LAB_TOOLS.md",
@@ -387,7 +387,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "bce231cc1425bbf99e7735667213dc75ccfa330e0bdb970761e39b56a6429a8c"
+      "sha256": "bdd1c6af07ab3cac936427b57a02164643f105b8404641b24796d6558b8bb3a8"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -411,7 +411,7 @@
     },
     {
       "path": "docs/architecture/ANDROID_STUDIO_INVITATIONS.md",
-      "sha256": "a1dd9034107f3fee64abb3d506b0863bfff171790084ab4248219165c9fa7fab"
+      "sha256": "c5765af1ed6132ce838727e5bdfe1d52ccadbe200d64b4803e1962c2e905cd86"
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
@@ -435,7 +435,7 @@
     },
     {
       "path": "docs/architecture/SANDBOX_TASKS.md",
-      "sha256": "e33ccb9e98b41d417c9eebf0afc4786490bfceb87332ceea217a52ca720f6293"
+      "sha256": "c80fc0ccf59b590d8f0bc8ccd64438cc709a354b72697d3962fbe401f879e8ae"
     },
     {
       "path": "docs/architecture/current-state.md",
@@ -483,7 +483,7 @@
     },
     {
       "path": "docs/desktop/FULL_STUDIO.md",
-      "sha256": "9286c05eadf6c02ab5b481bab5e128e204b419995f5586dcfe314f81ce49ce1f"
+      "sha256": "7dfcfe6d64d8bbf453c22b6e7786fa517be27afa70d1edec8c4513aba45af3c0"
     },
     {
       "path": "docs/desktop/INFERENCE_PROFILES.md",

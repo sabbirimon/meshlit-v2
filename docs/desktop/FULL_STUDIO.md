@@ -14,7 +14,7 @@ For a source checkout, stage the native suite in `dist/Meshlit-Studio` and run `
 
 **Find a model** shows search results by publisher on the left and details for the selected repository on the right. The detail view lists reported architecture, parameter count and task when the repository supplies them. The GGUF variant selector shows the download size. Sort by relevance, likes, downloads or update date. The RAM filter uses an estimate and can be cleared to inspect larger files.
 
-For current pairing, open **Devices** on both computers, enable nearby pairing, select the receiving machine and approve the request there. The ten-minute invite link also works for existing installations. The receiving owner separately chooses which models to share.
+Open **Devices → Invite a device** on the receiving Studio. Share the two-minute invitation privately. On the joining Studio choose **Join with an invitation** and confirm the host identity. The host owner approves the joining device and selects any models to share. [Device pairing and recovery](../architecture/DEVICE_PAIRING_V2.md)
 
 ## Voice and vision in the native workbench
 
@@ -45,7 +45,7 @@ The included policy is scoped to the editor in that installation. [Ubuntu user n
 
 ## Devices, app control and model management
 
-Open **Devices** to share a ten-minute identity link on the selected LAN or VPN interface, verify a peer's signed challenge, recheck its identity, or forget it. Paste a link with `/pair meshlit://pair?…`. Confirm the fingerprint with the device owner. Saving a peer grants no ability to control a remote desktop. A wired, Wi-Fi or private VPN connection must already route between the devices.
+Open **Devices → Saved devices** to review a paired identity, select models to share, or forget the device. The compatibility section offers identity-only links for older installations. Verify the fingerprint with the owner. App control requires separate approval. Direct connections need a routable LAN or private VPN address.
 
 **Control an app** or `/control` opens a local accessibility review. Choose an app, choose an observed button or editable field, inspect the action, then allow it once. macOS uses the existing Meshlit Accessibility helper with an OS permission prompt. Windows supports accessible controls in Notepad, WordPad and Paint through UI Automation. Linux supports selected AT-SPI editors including gedit, GNOME Text Editor, Kate and Mousepad. Linux requires Python 3 with PyGObject and the Atspi 2.0 typelib. Some compositors and editors expose fewer controls. On Android, open Settings → Android automation in the full application and select an allowed app. Android Core candidates exclude the accessibility service. Desktop app observations stay local in this flow.
 
@@ -93,13 +93,13 @@ On the development branch, first launch offers the bundled offline model, provid
 
 ## Studio 2.0.49 device and model preview
 
-Enable device networking in **Devices** on both computers. Choose a nearby computer or enter its device ID. The receiving user opens Devices and approves the requesting computer. Both peers retain the Studio identity key. Select the saved peer and choose **Share models** to authorize specific bundled or imported GGUF models for that computer. On the other device choose **Use a shared model**. Device networking is opt-in. Owners can stop sharing and forget a device. Previously saved link identities remain available.
+Enable device networking in **Devices** on both computers. Issue and accept an invitation, or explicitly open **Accept nearby or older clients** for an older peer. The receiving user approves the requesting computer. Both peers retain the Studio identity key. Select the saved peer and choose **Share models** to authorize specific bundled or imported GGUF models for that computer. On the other device choose **Use a shared model**. Device networking is opt-in. Owners can stop sharing and forget a device. Previously saved link identities remain available.
 
 The private [Studio relay](../../companions/studio-relay/README.md) supports outbound connections on separate networks. Studio first uses a fresh LAN advertisement when available. Relay traffic carries the same key-pinned mutual TLS session. A relay deployment and access token are required for internet use.
 
 The Mac and Windows HP exchanged signed identities in both installed Studio profiles on November 24. A subsequent test of the new transport found the HP through LAN discovery, listed the explicitly shared bundled Qwen model, and streamed its answer to the Mac over direct Wi-Fi. This test used temporary identities and the packaged Windows Electron executable. The HP runtime reported 10 completion tokens across nine text updates. Remote inference runs on the host that owns the selected model.
 
-New profiles open a Get started screen, show a model recommendation based on available RAM, and offer optional startup settings. Model management includes on-demand loading, idle unload, and model server activity. Startup at login is opt-in and uses the current user's launch or startup directory. The bundled inference engine runs on CPU. The discovery view links to the publisher's model card and shows declared capabilities when available.
+New profiles open General Chat. **Choose your first model** opens setup, which recommends a model based on available RAM and offers optional startup settings. Model management includes on-demand loading, idle unload, and model server activity. Startup at login is opt-in and uses the current user's launch or startup directory. The bundled inference engine runs on CPU. The discovery view links to the publisher's model card and shows declared capabilities when available.
 
 ## November 24 qualification and chat changes
 

@@ -509,13 +509,19 @@ async function activate(context) {
     let draftForTool='',pendingResult=null;
     const sandbox=require('./task-sandbox.cjs');
     async function openSandbox(draft=''){
+        if (Buffer.byteLength(draft,'utf8') > sandbox.limits.maxInputBytes) {
+            throw Error('Sandbox input exceeds 256 KiB. Shorten the draft and try again.');
+        }
         const selection=await vscode.window.showQuickPick([
             {label:'Text statistics',id:'text-stats',detail:'Paste text to count it locally.'},
             {label:'Numeric statistics',id:'numeric-stats',detail:'Enter a JSON array of finite numbers, such as [12,8,17].'},
             {label:'Compare candidate predictions',id:'paired-scores',detail:'Enter a JSON array with expected, baseline and candidate labels for each held-out item.'}
-        ],{title:'Run an isolated task'});
+        ],{title:'Run an isolated task',placeHolder:draft ? 'Choose a task to run on the current draft' : 'Choose a task, then enter the input'});
         if(!selection)return;
-        const input=await vscode.window.showInputBox({title:selection.label,prompt:selection.detail,value:draft});
+        const input=draft || await vscode.window.showInputBox({title:selection.label,prompt:selection.detail});
+        if (input !== undefined && Buffer.byteLength(input,'utf8') > sandbox.limits.maxInputBytes) {
+            throw Error('Sandbox input exceeds 256 KiB. Shorten the input and try again.');
+        }
         if(input===undefined)return;
         const data=selection.id==='text-stats'?input:JSON.parse(input);
         const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:selection.label,cancellable:true},
@@ -768,7 +774,7 @@ async function activate(context) {
                     }finally{changing=false;}
                     return;
                 }
-                if(msg.op==='sandboxTask'){await openSandbox(typeof msg.draft==='string'?msg.draft.slice(0,65536):'');return;}
+                if(msg.op==='sandboxTask'){await openSandbox(typeof msg.draft==='string'?msg.draft:'');return;}
                 if(msg.op==='studioUpdates'){await studioUpdates.open();return;}
                 if(msg.op==='runtimeUpdates'){await vscode.commands.executeCommand('meshlit.studio.hyperlRuntime');return;}
                 if(msg.op==='findSettings'){await dashboards.searchSettings(typeof msg.query==='string'?msg.query.slice(0,160):'');return;}

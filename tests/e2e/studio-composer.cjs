@@ -44,6 +44,10 @@ async function main() {
                 assert.equal(await tab.evaluate(()=>calls.at(-1).op),'closeSetup');
                 await tab.evaluate(()=>window.postMessage({type:'setup',visible:false,firstRun:true},'*'));
                 assert.equal(await tab.locator('#prompt').inputValue(),'Keep this draft');
+                const sandboxInput='  first line\nsecond line  '+ 'a'.repeat(66000);
+                await tab.locator('#prompt').fill('/sandbox '+sandboxInput);
+                await tab.locator('#send').click();
+                assert.deepEqual(await tab.evaluate(()=>calls.at(-1)),{op:'sandboxTask',draft:sandboxInput});
                 await tab.locator('#prompt').fill('/settings microphone');
                 await tab.locator('#send').click();
                 assert.deepEqual(await tab.evaluate(()=>calls.at(-1)),{op:'findSettings',query:'microphone'});
