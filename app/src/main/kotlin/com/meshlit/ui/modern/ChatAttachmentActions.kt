@@ -137,6 +137,7 @@ private fun ByteArray.hasPrefix(prefix:ByteArray)=size>=prefix.size && prefix.in
             ListItem(modifier=Modifier.clickable{menu=false;onVision()},headlineContent={Text("Vision studio")},supportingContent={Text("Run a separate image analysis request")},leadingContent={Icon(Icons.Default.Image,null)})
             ListItem(modifier=Modifier.clickable{menu=false;onMedia()},headlineContent={Text("Generate media")},supportingContent={Text("Create images, speech or video with a configured provider")},leadingContent={Icon(Icons.Default.AutoAwesome,null)})
             ChatSettingsHeading("Tools and workspaces", Modifier.padding(horizontal=16.dp,vertical=8.dp))
+            if(com.meshlit.BuildProfile.routeAllowed("automaton"))ListItem(modifier=Modifier.clickable{menu=false;onTool("automaton")},headlineContent={Text("Automaton")},supportingContent={Text("Run Conway, Meshlit or hybrid tasks on this device")})
             if(com.meshlit.BuildProfile.routeAllowed("task-sandbox"))ListItem(modifier=Modifier.clickable{menu=false;onTool("task-sandbox")},headlineContent={Text("Task sandbox")},supportingContent={Text("Run a local text, number or prediction check")})
             for(pin in pins)ListItem(modifier=Modifier.clickable{menu=false;onCustomize(pin)},headlineContent={Text(pin.title)},supportingContent={Text("/tool "+pin.command)})
             ListItem(modifier=Modifier.clickable{menu=false;onCustomize(null)},headlineContent={Text("All tools and services")},leadingContent={Icon(Icons.Default.Tune,null)})

@@ -6,6 +6,10 @@ Run a local model on your phone, open a coding workspace on your desktop, or ask
 
 ![General Chat in Meshlit Studio with the blue tree logo, model selector and message composer.](docs/desktop/evidence/studio-chat-home.png)
 
+## Automaton in chat
+
+Open **+ → Automaton** to inspect Conway plans and skills, run a Meshlit task or combine Conway plan validation with Meshlit compute. Desktop Hybrid runs can explain measured results using a selected local, cloud, paired or cluster-backed model. Open **Settings → Automaton** to choose the default mode and model destination. [Modes, original source and setup](companions/automaton/README.md)
+
 ## Start in General Chat
 
 The private native Studio build uses the blue tree logo and opens the message composer on launch, including on a fresh profile. Type a draft immediately. **Choose your first model** opens optional setup. **Return to chat** keeps your draft. Choose **Open coding IDE** when you want a separate project window. From a source checkout with the native suite staged, run `scripts/launch-studio-dev.sh` for chat, or `scripts/launch-studio-dev.sh --workspace /path/to/project` for the IDE. [Native launch guide](docs/desktop/FULL_STUDIO.md) · [Shipped logo and chat baseline](docs/desktop/evidence/studio-chat-release-baseline.json) · [Installed Mac build checks](docs/desktop/evidence/private-mac-studio-acceptance.json)

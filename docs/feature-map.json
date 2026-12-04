@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "operations": [
     "SETTINGS_READ",
     "SETTINGS_PATCH",
@@ -1485,6 +1485,23 @@
       ],
       "limitations": [
         "Layer projection and conversion. Full-model generation and quality remain separate qualifications."
+      ]
+    },
+    {
+      "id": "automaton",
+      "title": "Conway, Meshlit and hybrid Automaton tasks",
+      "status": "Source and local execution verified",
+      "sources": [
+        "companions/native-studio/extension/automaton.cjs",
+        "companions/native-studio/extension/automaton-chat.cjs",
+        "app/src/main/kotlin/com/meshlit/ui/modern/TaskSandboxScreen.kt"
+      ],
+      "authority": [],
+      "docs": [
+        "companions/automaton/README.md"
+      ],
+      "limitations": [
+        "The original daemon is managed separately. Android runs the offline operations and can return results to chat. Remote cluster topology is owned by the selected model coordinator."
       ]
     }
   ],

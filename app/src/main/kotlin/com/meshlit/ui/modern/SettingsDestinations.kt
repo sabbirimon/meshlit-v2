@@ -12,7 +12,7 @@ enum class SettingsGroup(val title:String,val description:String,val destination
     MODELS("Models & voice", "Models, speech, online providers and numerical tools", setOf(
         "models","voice-settings","media","providers","huggingface","router","behavior","training","acceleration","hyperl","colibri","rag","usage")),
     AGENTS("Agents & memory", "Remember preferences, review jobs and connect approved tools", setOf(
-        "personalization","tasks","connected-capabilities","agent-catalog","agent-teams","agents","moltbook","bot-connections","agent-registry","agent-logs","tools-automation","task-sandbox","mcp-catalog","gateway","openclaw","automation","hooks","deepseek-harness")),
+        "personalization","tasks","connected-capabilities","agent-catalog","agent-teams","agents","moltbook","bot-connections","agent-registry","agent-logs","tools-automation","automaton","task-sandbox","mcp-catalog","gateway","openclaw","automation","hooks","deepseek-harness")),
     CONNECTIONS("Devices and connections", "Pair devices, manage transports and inspect real capabilities", setOf(
         "devices","network","vpn","sharding","radar","host-map","external-services","web-bridge","device-dashboard","meshchat","remotecommands","p2p","gibberlink","external","ssh","peers")),
     PRIVACY("Privacy & permissions", "Permissions, network rules, identity and data policy", setOf(
@@ -25,6 +25,7 @@ enum class SettingsGroup(val title:String,val description:String,val destination
 
 object SettingsDestinations {
     val all=listOf(
+        SettingsDestination("automaton","Automaton","Choose Conway, Meshlit or hybrid mode and run offline tasks",keywords="Conway plan skill sandbox statistics hybrid"),
         SettingsDestination("task-sandbox","Task sandbox","Count text, summarize numbers or score predictions offline",keywords="isolated sandbox offline statistics accuracy"),
         SettingsDestination("dashboards","Management","Models, devices, network, health, credentials and storage",keywords="workspace overview dashboard SSH security compute"),
         SettingsDestination("usage","Usage & costs","Online text history, device budgets and bill reconciliation",keywords="tokens spending billing usage"),

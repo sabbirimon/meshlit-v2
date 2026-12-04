@@ -528,6 +528,9 @@ val generateTaskSandboxAssets by tasks.registering(GenerateTaskSandboxAssets::cl
     scripts.from(listOf("core", "worker", "payload", "browser").map {
         rootProject.file("companions/native-studio/extension/task-sandbox-$it.cjs")
     })
+    scripts.from(listOf("automaton", "conway-automaton").map {
+        rootProject.file("companions/native-studio/extension/$it.cjs")
+    })
     destination.set(layout.buildDirectory.dir("generated/taskSandboxAssets"))
 }
 androidComponents.onVariants { variant ->

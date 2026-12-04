@@ -75,6 +75,12 @@ def package_extension(suite, wheel=None):
     <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/>
     <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets></PackageManifest>"""
     with zipfile.ZipFile(suite / name, "w", zipfile.ZIP_DEFLATED) as bundle:
+        submodule = "companions/automaton/upstream"
+        revision = "d8f816881fd24b6f5e3d616e59edec387a447667"
+        if not (ROOT / submodule / ".git").exists():
+            subprocess.run(["git", "submodule", "update", "--init", "--depth", "1", "--", submodule], cwd=ROOT, check=True)
+        original = subprocess.check_output(["git", "archive", "--format=zip", "--prefix=automaton/", revision], cwd=ROOT / submodule)
+        bundle.writestr("extension/automaton-source.zip", original)
         bundle.writestr("extension.vsixmanifest", manifest)
         bundle.writestr("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="html" ContentType="text/html"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="py" ContentType="text/x-python"/><Default Extension="json" ContentType="application/json"/><Default Extension="cjs" ContentType="application/javascript"/><Default Extension="vsixmanifest" ContentType="text/xml"/></Types>')
         bundle.write(ROOT / "shared-workspace/src/jvmMain/resources/hyperl-client/runtime.html", "extension/hyperl-runtime.html")

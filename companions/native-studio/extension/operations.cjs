@@ -9,7 +9,7 @@ const groups={
  permissions:[['Read and capture',['files','microphone','speech']],['Send outside this device',['internet','share']],['Desktop app control',['appAutopilot','control','stopControl']],['Operating system',['osAccessibility','osUsage','osSecurity']],['Related actions',['models','search','attach','guard','voice','pair']]],
  management:[['Chat and permissions',['permissions','voice','liveVoice','search','attach']],['Models and compute',['models','server','cpu']],['Connections and access',['pair','ssh','mcp','guard']],['Host resources',['resources','inventory']]],
  tools:[['Local sandbox',['taskSandbox']],['Network security',['shieldReport','shieldLive','shieldExport','shieldApply']],['Internet and media',['search','attach','voice']],['Desktop tools',['control','stopControl','ssh']],['Developer tools',['ide','compiler','memory']],['Community',['moltbook','hubExplore']],['Connectors and diagnostics',['mcp','toolList','resources','inventory']]],
- settings:[['Appearance',['theme']],['Chat and inference',['welcome','models','cpu','guard']],['Devices and permissions',['permissions','pair','stopControl']],['Software updates',['studioUpdates','hyperlUpdates']],['HyperL SDK',['sdkSettings']],['Developer',['server','inventory']]]
+ settings:[['Automaton',['automatonSettings']],['Appearance',['theme']],['Chat and inference',['welcome','models','cpu','guard']],['Devices and permissions',['permissions','pair','stopControl']],['Software updates',['studioUpdates','hyperlUpdates']],['HyperL SDK',['sdkSettings']],['Developer',['server','inventory']]]
 };
 const titles={cloud:'Cloud providers',permissions:'Permissions',management:'Management',tools:'Tools',settings:'Meshlit Settings'};
 function operations(vscode,context,root,hooks){
@@ -66,6 +66,7 @@ function operations(vscode,context,root,hooks){
    models:['Models & providers',(1+context.globalState.get('model-catalog',[]).length)+' model registrations',hooks.models],
    server:['Local API server',hooks.server(),hooks.models],
    studioUpdates:['Meshlit Studio updates','Check releases and patch notes, manage automatic Studio patches, or restore a previous patch.',hooks.studioUpdates],
+   automatonSettings:['Automaton','Configure the default mode, model route, original profile and plan review',hooks.automatonSettings],
    taskSandbox:['Run a sandbox task','Count text, summarize numbers or compare predictions offline',hooks.sandbox],
    hyperlUpdates:['HyperL updates and rollback','Check the signed binary channel, manage automatic updates, or restore your previous runtime.',()=>vscode.commands.executeCommand('meshlit.studio.hyperlRuntime')],
    sdkSettings:['HyperL SDK settings','Choose the interpreter, compute route, memory budget and tuning preset',()=>vscode.commands.executeCommand('workbench.action.openSettings','@ext:meshlit.native-studio meshlit.littleBit')],

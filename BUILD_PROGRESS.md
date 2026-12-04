@@ -1,5 +1,9 @@
 # Meshlit build progress
 
+## Automaton in chat
+
+Desktop Studio and the experimental Android app share a pinned Conway plan validator, skill parser and local sandbox recipes. The complete upstream source stays independently available. A Hybrid run measured three values with mean four and sent the measurements to a Qwen2.5-0.5B model. Two loopback CPU workers on the same Mac held model layers. The local run, parser, cancellable steps and checkpoint restore have focused tests. Live cloud billing, remote cluster placement and original daemon lifecycle are separate qualifications. [Current coverage and setup](companions/automaton/README.md) · [Integration design](docs/architecture/AUTOMATON_INTEGRATION.md)
+
 ## Private checkpoint for resuming development
 
 Studio now runs text counts, numeric summaries and paired prediction scoring in fixed-memory WebAssembly workers. The packaged sandbox passed all three tasks in Node and Chromium, including cancellation and blocked external access. A real Mac/R7 trace produced median inter-token gaps of 911 ms locally and 1,096 ms across two workers. Both projects retain separate release channels. Studio also gained two-minute pairing invitations and signed patch staging with rollback. [Sandbox checks](docs/desktop/evidence/studio-task-sandbox.json) · [Mac/R7 trace results](docs/desktop/evidence/sandbox-mac-r7-token-gaps.json) · [Pairing](docs/architecture/DEVICE_PAIRING_V2.md) · [Patch qualification](docs/desktop/evidence/studio-private-patch-rollback.json)

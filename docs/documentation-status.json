@@ -43,7 +43,7 @@
     },
     {
       "path": "BUILD_PROGRESS.md",
-      "sha256": "e472d16fcc6a10e8be9d3fcea4852423d48d5771e1746bec1b0f2c84dd7be7ac"
+      "sha256": "680ae79510afb5f023536707d0e41a55bd0229523b33df3a0423ffebb1a8bb55"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c402c429c49206823b723201fcb88a7e1a958c2d0b8c7362d0e94313d3b755da"
+      "sha256": "e0e4fe3ef58197eb7d4ff5904e411caa083c18cadb76408390d80afe2d675299"
     },
     {
       "path": "SECURITY.md",
@@ -71,7 +71,7 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "c3c27eb4f0ddb850f64477ee4cc073d3937ed131d5f46cd682e363e95755beac"
+      "sha256": "f0810f99f765ee522458afa56b9fbd0af447775c8deb65d1516d630873217988"
     },
     {
       "path": "app/BUILD_GUIDE.md",
@@ -112,6 +112,10 @@
     {
       "path": "companions/agentgateway/README.md",
       "sha256": "1caa8d12d6291633d8941d6ee5e7f89b77b023cc96b4fd4af318df57c377c5e2"
+    },
+    {
+      "path": "companions/automaton/README.md",
+      "sha256": "702a279251747252e2816fab83779ef2ea86af4d303073f5c24aebc1405d0a15"
     },
     {
       "path": "companions/colibri/README.md",
@@ -387,7 +391,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "6eaf67a86ced3271ddc5bbba40c132a6b21b72951b9597933c8cd03aee667fe2"
+      "sha256": "1f19cb38fe40c08ba6278760f0236cf73c641935856e1c356d541cf014e5f7c9"
     },
     {
       "path": "docs/USER_MANUAL.md",
@@ -412,6 +416,10 @@
     {
       "path": "docs/architecture/ANDROID_STUDIO_INVITATIONS.md",
       "sha256": "13ca6a76e713325cd43d099326d0197fa76f3f43dbbd64b3a73b78487d7f8c00"
+    },
+    {
+      "path": "docs/architecture/AUTOMATON_INTEGRATION.md",
+      "sha256": "fbb09408c0214550b944072496e9120b769fc6cda74b278add3b47c510fc4302"
     },
     {
       "path": "docs/architecture/COMPUTE_OWNERSHIP.md",
