@@ -22,7 +22,7 @@ Three entry points, all the same toolbox:
 | Where | How to open it | Best for |
 | --- | --- | --- |
 | **Android** | Settings → Strong Stools | Review on the phone, from the field |
-| **Desktop** | Studio → Security Lab → Strong Stools | Long sessions, big files, side-by-side with other panels |
+| **Desktop** | Studio → Security & access → Strong Stools | Long sessions, big files, side-by-side with other panels |
 | **Chat composer** | Ask in chat with the Strong Stools grant enabled | The on-device model drives the tools itself |
 
 ---
