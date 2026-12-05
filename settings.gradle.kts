@@ -85,5 +85,9 @@ include(
     ":desktop-hyperl",
     ":desktop-ssh",
     ":desktop-engine",
+    // The 100x workflow engine, bound to the desktop host over JNI.
+    // The rules live in the Zig engine; this module is the Kotlin
+    // surface over them and the checksum-verified load.
+    ":desktop-100x",
     ":app"
 )

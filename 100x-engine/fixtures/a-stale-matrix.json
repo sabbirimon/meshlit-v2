@@ -1,0 +1,44 @@
+{
+  "title": "Glow",
+  "pitch": "A one-sentence pitch.",
+  "verdict": "ship",
+  "verdictWhy": "The moment works and the numbers add up.",
+  "moment": "The first tap lights the screen.",
+  "runCmd": "npm run dev",
+  "url": "http://localhost:5173",
+  "tryFirst": [
+    "Open the app",
+    "Tap the button"
+  ],
+  "reviewStatus": "reviewed",
+  "reviewModel": "opus",
+  "hero": "shots/hero.png",
+  "path": "/tmp/proj",
+  "context": {
+    "polishPasses": [
+      "pass-1",
+      "pass-2",
+      "pass-3"
+    ],
+    "judgeLoops": [
+      "pass-1",
+      "pass-2",
+      "pass-3"
+    ],
+    "reviewRows": 1,
+    "asksFound": true,
+    "asks": [
+      {
+        "text": "Build it (evidence: shots/final)",
+        "status": "done"
+      }
+    ],
+    "heroIsRealPng": true,
+    "matrixExists": true,
+    "matrixIsFresh": false
+  },
+  "review": {
+    "status": "reviewed",
+    "model": "opus"
+  }
+}

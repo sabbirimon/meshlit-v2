@@ -105,6 +105,21 @@ class Screen(
     // ---------- internal accessors used by Parser/Dispatch ----------
 
     internal fun activeRows(): List<Row> = active
+
+    /**
+     * The rows a renderer should draw, oldest first.
+     *
+     * This is the scrollback followed by the active page — the whole
+     * visible history, in order. A renderer that only drew the
+     * active page would hide everything that scrolled off the
+     * bottom, which is most of what a user wants to read back.
+     *
+     * The list is a snapshot: it is a copy of the row references,
+     * not a copy of the rows themselves, so it costs one allocation
+     * per frame rather than one per cell.
+     */
+    fun visibleRows(): List<Row> = scrollback.snapshot() + active
+
     internal fun setActiveRow(index: Int, row: Row) {
         active[index.coerceIn(0, rows - 1)] = row
         dirtyRows[index.coerceIn(0, rows - 1)] = true

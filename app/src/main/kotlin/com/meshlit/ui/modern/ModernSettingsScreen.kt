@@ -103,6 +103,7 @@ import kotlinx.coroutines.*
     if(destination=="commands"){ManualCommandsScreen(back);return}
     if(destination=="packages"){LabPackagesScreen(back);return}
     if(destination=="securitylab"){SecurityLabScreen(back,{navigate("runtime")},{navigate("packages")});return}
+    if(destination=="strongstools"){StrongStoolsScreen(back);return}
     if(destination=="providers"){OnlineProvidersScreen(back);return}
     if(destination=="power"){PowerCostsScreen(back,{navigate("cloud")});return}
     if(destination=="external"){ExternalDevicesScreen(back);return}

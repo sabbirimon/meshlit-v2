@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":desktop-hyperl"))
     implementation(project(":desktop-ssh"))
     implementation(project(":desktop-engine"))
+    implementation(project(":desktop-100x"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material)
     implementation(libs.kotlinx.serialization.json)

@@ -51,6 +51,13 @@ meshlit-release.properties
 *.so
 *.lo
 *.la
+*.dylib
+*.dll
+
+# Zig build state — caches and linked outputs are regenerated, never source.
+**/.zig-cache/
+**/zig-out/
+**/zig-cache/
 
 # Logs
 *.log
@@ -112,3 +119,4 @@ ohosApp/signing-config*.json5
 
 # JVM crash dumps can contain memory-resident secrets and are never source.
 *.hprof
+.toolchains/

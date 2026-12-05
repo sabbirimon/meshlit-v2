@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-10-10",
+  "updated": "2026-12-05",
   "operations": [
     "SETTINGS_READ",
     "SETTINGS_PATCH",
@@ -1126,6 +1126,26 @@
       "authority": [
         "human saved grants; separate agent and per-chat selection"
       ]
+    },
+    {
+      "id": "strong-stools-analysis",
+      "title": "Strong Stools local-first defensive analysis toolbox with operator scope record",
+      "status": "implemented",
+      "sources": [
+        "shared-workspace/src/commonMain/kotlin/com/meshlit/workspace/StrongStools.kt",
+        "app/src/main/kotlin/com/meshlit/ui/modern/StrongStoolsScreen.kt",
+        "app/src/main/kotlin/com/meshlit/cyber/StrongStoolsMcpTools.kt",
+        "app/src/main/kotlin/com/meshlit/cyber/StrongStoolScopeStore.kt",
+        "desktopApp/src/main/kotlin/com/meshlit/desktop/StrongStoolsPanel.kt",
+        "docs/STRONG_STOOLS_GUIDE.md"
+      ],
+      "authority": [
+        "HUMAN"
+      ],
+      "remaining": [
+        "The ARTEX companion reaches an operator-run AGPL-3.0 instance over its documented API; Meshlit vendors none of it",
+        "Active testing is out of scope for this toolbox and belongs in the operator's own authorised environment"
+      ]
     }
   ],
   "modules": [
@@ -1162,6 +1182,7 @@
     "core-trust",
     "core-tunnel",
     "core-users",
+    "desktop-100x",
     "desktop-engine",
     "desktop-hyperl",
     "desktop-ssh",
