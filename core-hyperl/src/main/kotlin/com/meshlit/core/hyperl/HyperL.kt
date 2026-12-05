@@ -73,6 +73,8 @@ class HyperLRuntime(backends:List<HyperLBackend> = listOf(HyperLCpuBackend()),ma
     private val admission=Semaphore(maxConcurrentExecutions.also{require(it in 1..32)})
     init{require(deadlineMs in 100..60000)}
     fun installedTargets()=adapters.keys
+    /** The runtime revision of a registered backend, or null when the target is not installed. */
+    fun revisionOf(target:HyperLTarget):String?=adapters[target]?.runtimeRevision
     suspend fun execute(target:HyperLTarget,program:HyperLProgram,inputs:Map<String,FloatArray>):FloatArray {
         val backend=adapters[target] ?: error("HyperL backend unavailable: $target")
         check(admission.tryAcquire()){"HyperL busy: execution capacity reached; no request queued"}

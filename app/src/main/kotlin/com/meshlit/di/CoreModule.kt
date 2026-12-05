@@ -599,7 +599,51 @@ val coreModule = module {
     single { com.meshlit.knowledge.KnowledgeLibrary(androidContext()) }
     single { com.meshlit.chat.LocalChatTools(get(),com.meshlit.operations.OperationsControl.get(androidContext()).gate,{get()},{get()},get()) }
     single { com.meshlit.search.AppSearchService(androidContext(),get(),{get<com.meshlit.chat.ChatController>().state.value},{get<com.meshlit.models.ModelLibrary>().models.value},{get<com.meshlit.control.WebBridgeHost>().directory.read()},get<com.meshlit.operations.OperationsControl>().gate,{get<com.meshlit.settings.SettingsRepository>()},{get<com.meshlit.control.AgentBackend>().delegated(com.meshlit.control.AgentBackend.Scope.SETTINGS)},{get<com.meshlit.gateway.GatewayHost>().remoteRoutes}) }
-    single { com.meshlit.chat.ChatController(androidContext(), get(), get(),get(),get(),get(),get(),get(),get(),get(),get()) }
+    // -----------------------------------------------------------------
+    // Chat control surface
+    //
+    // The layered configuration store holds the settings the chat
+    // composer can change. The ports bind the executor to the real
+    // model library, the foreground service and the cluster host, so
+    // a command in the chat does the real thing.
+    // -----------------------------------------------------------------
+    single { com.meshlit.models.LayeredConfigStore(androidContext()) }
+    single { com.meshlit.chat.ChatControlSettingsStore(get<com.meshlit.models.LayeredConfigStore>()) }
+    // The registry of vLLM servers the app talks to. It owns the
+    // endpoints, their health and the groups they form.
+    single { com.meshlit.models.VllmRegistry(androidContext(), com.meshlit.core.inference.models.VllmClient(), get()) }
+    // The bridge between the chat control surface and the workspace
+    // shell. It is a singleton because both sides need the *same*
+    // holder: the chat sets a pending destination, the shell reads it
+    // and consumes it.
+    single { com.meshlit.chat.ChatNavigation() }
+    // The terminal session outlives the terminal screen, so the chat
+    // composer can run a command in it and the user still sees the
+    // output when they open the terminal.
+    single { com.meshlit.terminal.TerminalHub(androidContext(), get()) }
+    // The acceleration probe, used by the dashboard and by the chat's
+    // /accelerate command.
+    single { com.meshlit.hyperl.AccelerationProbeHolder() }
+    // The ARTEX companion session. The session token is held in memory
+    // only; the remembered base address is not a credential.
+    single { com.meshlit.artex.ArtexSessionStore(androidContext()) }
+    // The operator's recorded StrongStools scopes for this device.
+    single { com.meshlit.cyber.StrongStoolScopeStore(androidContext()) }
+    single {
+        com.meshlit.chat.MeshlitChatControlPorts(
+            context = androidContext(),
+            library = get<com.meshlit.models.ModelLibrary>(),
+            coordinator = get<com.meshlit.core.inference.InferenceCoordinator>(),
+            pipeline = get<com.meshlit.pipeline.PipelineHost>(),
+            settingsStore = get<com.meshlit.chat.ChatControlSettingsStore>(),
+            vllm = get<com.meshlit.models.VllmRegistry>(),
+            navigation = get<com.meshlit.chat.ChatNavigation>(),
+            terminal = get<com.meshlit.terminal.TerminalHub>(),
+            acceleration = get<com.meshlit.hyperl.AccelerationProbeHolder>(),
+            artexStore = get<com.meshlit.artex.ArtexSessionStore>(),
+        )
+    }
+    single { com.meshlit.chat.ChatController(androidContext(), get(), get(),get(),get(),get(),get(),get(),get(),get(),get(),get(), get<com.meshlit.chat.MeshlitChatControlPorts>()) }
     single { com.meshlit.models.ModelLibrary(androidContext(), get(), get(), get()) }
     single { com.meshlit.sandbox.RuntimeHost(androidContext()) }
     single { com.meshlit.sandbox.RuntimeTerminal(androidContext(), get()) }
@@ -614,6 +658,11 @@ val coreModule = module {
             registerAll(get<com.meshlit.chat.PersonalMemory>().specs())
             registerAll(get<com.meshlit.knowledge.KnowledgeLibrary>().specs())
             registerAll(com.meshlit.security.SecuritySkillTools(get<com.meshlit.operations.OperationsControl>().gate).specs())
+            registerAll(com.meshlit.cyber.StrongStoolsMcpTools(
+                gate = get<com.meshlit.operations.OperationsControl>().gate,
+                scopes = get<com.meshlit.cyber.StrongStoolScopeStore>(),
+                artex = { get<com.meshlit.chat.MeshlitChatControlPorts>().artexClient },
+            ).specs())
             registerAll(get<com.meshlit.search.AppSearchService>().specs())
             registerAll(get<com.meshlit.operations.OperationTools>().specs())
             registerAll(com.meshlit.gateway.GatewayRoutingTools { get<com.meshlit.gateway.GatewayHost>() }.specs())

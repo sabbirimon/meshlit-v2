@@ -236,6 +236,14 @@
       "source": "desktopApp/src/main/kotlin/com/meshlit/desktop/DesktopTools.kt"
     },
     {
+      "id": "strongstools",
+      "area": "Defensive analysis toolbox",
+      "requested": "A dedicated local-first defensive toolbox with no account, no login and no setup: an operator-recorded scope, an evidence-only tool catalogue, and model reasoning over the local model, a LAN cluster, a paid cloud provider or a self-hosted OpenAI-compatible gateway",
+      "status": "Partial source",
+      "boundary": "A 21-tool analysis-only catalogue over operator-supplied material, a persisted operator scope record, a dedicated desktop window and an Android screen, plus chat-composer commands and local-model MCP tools. Both the desktop window and the Android screen run the analysis against a real loaded model \u2014 the desktop panel over Meshlit's existing host client, the Android screen over the on-device GGUF with onDeviceOnly enforced \u2014 and report that the source is not ready rather than faking a result. The catalogue deliberately contains no scanning, exploitation or attack capability, and the tools that reason about a named target refuse to run without a recorded scope. An ARTEX companion talks to an operator-run ARTEX instance over its documented API; ARTEX is AGPL-3.0 and is not vendored. Operator procedures, per-tool guidance and the do/do-not list are in docs/STRONG_STOOLS_GUIDE.md.",
+      "source": "shared-workspace/src/commonMain/kotlin/com/meshlit/workspace/StrongStools.kt"
+    },
+    {
       "id": "firewall",
       "area": "OS firewall and app network rules",
       "requested": "Native Windows/macOS/Linux firewall adapters, strong scoped inbound/egress policy, actual rule readback, privilege failures and rollback",

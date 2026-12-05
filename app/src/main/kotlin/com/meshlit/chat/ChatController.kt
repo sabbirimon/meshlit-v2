@@ -13,9 +13,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
 
-@Serializable data class ChatOptions(val onlineProfileId:String?=null,val systemPrompt:String="",val maxTokens:Int=1024,val temperature:Float=0.4f,val historyMessages:Int=10,val routeId:String?=null,val routeScenario:String="general",val webTools:Boolean=false,val phoneTools:Boolean=false,val memoryTools:Boolean=false,val showTokenStats:Boolean=true,val localSearchTools:Boolean=false,val outputBudgetMode:OutputBudgetMode=OutputBudgetMode.MANUAL,val outputTargetSeconds:Int=30,val nodeTools:Boolean=false,val colibriMode:String="OFF",val colibriAgentAllowed:Boolean=false,val cryptoTools:Boolean=false,val gibberlinkTools:Boolean=false,val remoteTools:Boolean=false,val peerTools:Boolean=false,val companionStyle:CompanionStyle=CompanionStyle.WARM,val companionWarmth:Int=1,val matureTopics:Boolean=false) {
-    val usesLocalTools get()=webTools || phoneTools || memoryTools || localSearchTools || nodeTools || cryptoTools || gibberlinkTools || remoteTools || peerTools
-    val toolCount get()=(if(nodeTools)8 else 0)+(if(remoteTools)3 else 0)+(if(peerTools)4 else 0)+(if(gibberlinkTools)2 else 0)+(if(cryptoTools)1 else 0)+(if(memoryTools)1 else 0)+(if(localSearchTools)1 else 0)+(if(webTools)3 else 0)+(if(phoneTools)4 else 0)
+@Serializable data class ChatOptions(val onlineProfileId:String?=null,val systemPrompt:String="",val maxTokens:Int=1024,val temperature:Float=0.4f,val historyMessages:Int=10,val routeId:String?=null,val routeScenario:String="general",val webTools:Boolean=false,val phoneTools:Boolean=false,val memoryTools:Boolean=false,val showTokenStats:Boolean=true,val localSearchTools:Boolean=false,val outputBudgetMode:OutputBudgetMode=OutputBudgetMode.MANUAL,val outputTargetSeconds:Int=30,val nodeTools:Boolean=false,val colibriMode:String="OFF",val colibriAgentAllowed:Boolean=false,val cryptoTools:Boolean=false,val gibberlinkTools:Boolean=false,val remoteTools:Boolean=false,val peerTools:Boolean=false,val strongstools:Boolean=false,val companionStyle:CompanionStyle=CompanionStyle.WARM,val companionWarmth:Int=1,val matureTopics:Boolean=false) {
+    val usesLocalTools get()=webTools || phoneTools || memoryTools || localSearchTools || nodeTools || cryptoTools || gibberlinkTools || remoteTools || peerTools || strongstools
+    val toolCount get()=(if(nodeTools)8 else 0)+(if(remoteTools)3 else 0)+(if(peerTools)4 else 0)+(if(gibberlinkTools)2 else 0)+(if(cryptoTools)1 else 0)+(if(memoryTools)1 else 0)+(if(localSearchTools)1 else 0)+(if(webTools)3 else 0)+(if(phoneTools)4 else 0)+(if(strongstools)5 else 0)
     fun validate(){require(companionWarmth in 0..2);require(toolCount<=10){"Select at most ten chat tools; deselect another group"};require(colibriMode in com.meshlit.workspace.ColibriMode.entries.map{it.name});require(outputTargetSeconds in 5..120);require(!usesLocalTools || (onlineProfileId==null && routeId==null)){"Chat tools currently require an on-device model"};require(routeId==null || routeId=="__auto__" || routeId.matches(Regex("[A-Za-z0-9_-]{1,64}")));require(routeScenario.matches(Regex("[a-z0-9_-]{1,40}")));require(routeId==null || (onlineProfileId==null && maxTokens<=1024));require(systemPrompt.length<=4000 && maxTokens in 1..2048 && temperature.isFinite() && temperature in 0f..2f && historyMessages in 0..20)}
 }
 /** A grant makes tools available; it does not turn every greeting into a tool-planning run. */
@@ -24,7 +24,8 @@ internal fun shouldPlanToolCall(message:String,options:ChatOptions):Boolean {
     val text=message.trim().lowercase()
     if(text.length<5) return false
     return Regex("\\b(search|browse|look up|google|open|navigate|visit|play|call|dial|send|text|message|read|find|locate|scan|run|execute|list|show|check|fetch|download|install|turn on|turn off|connect|pair|remember|save|forget)\\b").containsMatchIn(text) ||
-        options.webTools && Regex("\\b(latest|today|current news|right now|this week)\\b").containsMatchIn(text)
+        options.webTools && Regex("\\b(latest|today|current news|right now|this week)\\b").containsMatchIn(text) ||
+        options.strongstools && Regex("\\b(cyber|threat|audit|review|vulnerab|evidence|triage|log analysis|crypto graphy|triage|attack surface|penetration|pentest)\\b").containsMatchIn(text)
 }
 data class PhotoChatRequest(val uri:android.net.Uri,val profile:com.meshlit.core.inference.models.OnlineProfile)
 
@@ -36,7 +37,7 @@ data class ChatState(val conversations:List<ChatConversation> = emptyList(),val 
     val current get()=conversations.firstOrNull { it.id==selectedId }
 }
 
-class ChatController(private val context:Context,private val coordinator:InferenceCoordinator,private val appScope:CoroutineScope,private val providers:com.meshlit.providers.OnlineProviders,private val router:com.meshlit.routing.ModelRoutes,private val localTools:LocalChatTools,private val memory:PersonalMemory,private val library:com.meshlit.models.ModelLibrary,private val colibri:com.meshlit.colibri.ColibriBackend,private val media:com.meshlit.media.MediaGeneration,private val knowledge:com.meshlit.knowledge.KnowledgeLibrary) {
+class ChatController(private val context:Context,private val coordinator:InferenceCoordinator,private val appScope:CoroutineScope,private val providers:com.meshlit.providers.OnlineProviders,private val router:com.meshlit.routing.ModelRoutes,private val localTools:LocalChatTools,private val memory:PersonalMemory,private val library:com.meshlit.models.ModelLibrary,private val colibri:com.meshlit.colibri.ColibriBackend,private val media:com.meshlit.media.MediaGeneration,private val knowledge:com.meshlit.knowledge.KnowledgeLibrary,private val vllm:com.meshlit.models.VllmRegistry,private val controlPorts:com.meshlit.chat.MeshlitChatControlPorts?=null) {
     private val _state=MutableStateFlow(ChatState())
     val state:StateFlow<ChatState> = _state.asStateFlow()
     private val file=File(context.filesDir,"conversations-v1.json")
@@ -87,6 +88,14 @@ class ChatController(private val context:Context,private val coordinator:Inferen
     fun send(text:String,photo:PhotoChatRequest?=null,voiceConversation:Boolean=false):String? {
         if(!ready.isCompleted || _state.value.running || text.isBlank()) return null
         require(text.length<=12000) { "Message is too long" }
+        // A control command never reaches the model. It is intercepted
+        // here so that both the modern composer and any other send
+        // path get the behaviour, and so the outcome appears in the
+        // transcript rather than in a hidden side channel.
+        if(photo==null) {
+            val control=controlCommand(text)
+            if(control!=null) { sendControl(text,control);return null }
+        }
         if(_state.value.current==null) newChat()
         val selected=_state.value.selectedId!!
         val user=ChatMessage(role="user",text=text.trim(),attachmentNote=photo?.let{"Photo attached · original image not retained"})
@@ -103,9 +112,15 @@ class ChatController(private val context:Context,private val coordinator:Inferen
             _state.update { it.copy(error=e.message) };return null
         }
         val localRoute=photo==null && configured.onlineProfileId==null && configured.routeId==null && !configured.usesLocalTools
-        val colibriDecision=if(localRoute) colibri.decision(selected,com.meshlit.workspace.ColibriMode.parse(configured.colibriMode),configured.colibriAgentAllowed,coordinator.state.value is CoordinatorState.Ready) else null
+        // A vLLM deployment answers the message instead of the
+        // on-device runtime, so it is detected before the gates: the
+        // "load a model first" check must not fire when a server is
+        // going to answer. The endpoint itself is resolved inside the
+        // generation coroutine, where the routing can be awaited.
+        val vllmPending=localRoute && vllm.endpoints.value.any { it.enabled }
+        val colibriDecision=if(localRoute && !vllmPending) colibri.decision(selected,com.meshlit.workspace.ColibriMode.parse(configured.colibriMode),configured.colibriAgentAllowed,coordinator.state.value is CoordinatorState.Ready) else null
         if(colibriDecision?.route==com.meshlit.workspace.ColibriRoute.BLOCKED) { _state.update{it.copy(error=colibriDecision.reason)};return null }
-        if(photo==null && configured.onlineProfileId==null && configured.routeId==null && colibriDecision?.route!=com.meshlit.workspace.ColibriRoute.HOST && coordinator.state.value !is CoordinatorState.Ready) {
+        if(photo==null && configured.onlineProfileId==null && configured.routeId==null && colibriDecision?.route!=com.meshlit.workspace.ColibriRoute.HOST && !vllmPending && coordinator.state.value !is CoordinatorState.Ready) {
             _state.update { it.copy(error="Load a model from Models before sending a message") };return null
         }
         val decision=budgetDecision(if(colibriDecision?.route==com.meshlit.workspace.ColibriRoute.HOST) configured.copy(outputBudgetMode=OutputBudgetMode.MANUAL) else configured)
@@ -121,7 +136,8 @@ class ChatController(private val context:Context,private val coordinator:Inferen
             fun recordUsage(usage:ChatTokenUsage) {_state.update{old->old.copy(conversations=old.conversations.map{c->if(c.id==selected) c.copy(messages=c.messages.map{if(it.id==assistant.id) it.copy(usage=usage.copy(budgetReason=if(photo!=null) "Vision request limit; actual usage is reported separately" else decision.explanation)) else it}) else c})}}
             try {
                 val remoteKnowledge = options.onlineProfileId != null || options.routeId != null || options.usesLocalTools ||
-                    colibriDecision?.route == com.meshlit.workspace.ColibriRoute.HOST || coordinator.engineTag !in setOf("runanywhere", "llama-native-local")
+                    colibriDecision?.route == com.meshlit.workspace.ColibriRoute.HOST || vllmPending ||
+                    coordinator.engineTag !in setOf("runanywhere", "llama-native-local")
                 val grounding = if (photo != null) "" to emptyList<String>() else withContext(Dispatchers.IO) {
                     synchronized(knowledge.corpus) {
                         val reference = knowledge.corpus.context(user.text, remoteKnowledge, agent = options.usesLocalTools)
@@ -164,6 +180,23 @@ class ChatController(private val context:Context,private val coordinator:Inferen
                         (cost?.let{"estimated ${"%.6f".format(it)} ${profile.currency} (user prices)"} ?: "cost unknown")
                     _state.update{old->old.copy(conversations=old.conversations.map{c->if(c.id==selected) c.copy(messages=c.messages.map{if(it.id==assistant.id) it.copy(text=reply.text) else it},usageNote=note) else c})}
                     recordUsage(chatTokenUsage("Provider usage",options.maxTokens,reply.inputTokens,reply.outputTokens,null,android.os.SystemClock.elapsedRealtime()-started,null,null))
+                } else if(vllmPending) {
+                    // A vLLM deployment. The registry resolves the
+                    // endpoint from the active group and the active
+                    // model, so the chat does not need to know how the
+                    // fleet is arranged.
+                    val target=vllm.routeEndpoint()
+                        ?: error("No vLLM server is available. Add one with /vllm-add, or probe the registered servers.")
+                    val reply=vllm.chat(
+                        endpoint=target,
+                        messages=(history+user).map{com.meshlit.core.inference.models.OnlineMessage(it.role,it.text)},
+                        system=instructions,
+                        maxTokens=options.maxTokens,
+                        temperature=options.temperature,
+                    )
+                    val note="${target.name} · ${target.model.ifBlank{"server default"}} · input ${reply.inputTokens ?: "unknown"}, output ${reply.outputTokens ?: "unknown"} tokens"
+                    _state.update{old->old.copy(conversations=old.conversations.map{c->if(c.id==selected) c.copy(messages=c.messages.map{if(it.id==assistant.id) it.copy(text=reply.text) else it},usageNote=note) else c})}
+                    recordUsage(chatTokenUsage("vLLM · ${target.name}",options.maxTokens,reply.inputTokens,reply.outputTokens,null,android.os.SystemClock.elapsedRealtime()-started,null,null))
                 } else {
                 memory.captureRequest(user.text)
                 val prompt=memory.context(user.text)+instructions.takeIf{it.isNotBlank()}?.let{"Instructions: $it\n\n"}.orEmpty()+if(history.isEmpty()) user.text else buildString {
@@ -241,6 +274,45 @@ class ChatController(private val context:Context,private val coordinator:Inferen
             }
         }
         return assistant.id
+    }
+    /**
+     * Parses composer input into a control command, or returns null
+     * when the input is ordinary conversation.
+     *
+     * The control surface is only active when the app has wired the
+     * ports; without them there is nothing to carry the command out,
+     * so the text stays a message.
+     */
+    fun controlCommand(text:String):com.meshlit.core.inference.models.ChatControlCommand? {
+        if(controlPorts==null) return null
+        val known=library.models.value.filter{it.installed}.map{it.id}
+        return com.meshlit.core.inference.models.ChatControlParser.parse(text,known)
+    }
+
+    /**
+     * Carries out a control command and writes the outcome into the
+     * transcript.
+     *
+     * The outcome is the real one: what actually changed, or why it
+     * could not be changed. A failed command is shown as a failed
+     * command, not as a chatty apology.
+     */
+    private fun sendControl(text:String,command:com.meshlit.core.inference.models.ChatControlCommand) {
+        val ports=controlPorts ?: return
+        if(_state.value.current==null) newChat()
+        val selected=_state.value.selectedId
+        val user=ChatMessage(role="user",text=text.trim())
+        val assistant=ChatMessage(role="assistant",text="",status="Working")
+        _state.update{old->old.copy(conversations=old.conversations.map{c->if(c.id==selected) c.copy(messages=(c.messages+user+assistant).takeLast(100),updatedAt=System.currentTimeMillis()) else c})}
+        appScope.launch {
+            val outcome=try {
+                val settings=ports.settings.read(ports.settings.modelId)
+                com.meshlit.core.inference.models.ChatControlExecutor.execute(command,settings,ports.status(),ports)
+            } catch(cancelled:CancellationException){throw cancelled}
+            catch(error:Exception){com.meshlit.core.inference.models.ChatControlOutcome.failed(command.title,error.message ?: "The command could not be carried out")}
+            _state.update{old->old.copy(conversations=old.conversations.map{c->if(c.id==selected) c.copy(messages=c.messages.map{m->if(m.id==assistant.id) m.copy(text=outcome.message,status=if(outcome.succeeded) null else "Failed") else m}) else c})}
+            withContext(NonCancellable){runCatching{save()}}
+        }
     }
     fun requestColibriModeByAgent(mode:com.meshlit.workspace.ColibriMode) {
         val chat=_state.value.current ?: error("Select a user-delegated conversation first")

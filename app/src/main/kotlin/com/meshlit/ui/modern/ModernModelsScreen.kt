@@ -36,6 +36,7 @@ fun ModernModelsScreen(onBack:(()->Unit)?=null) {
     val context=LocalContext.current
     val library=koinInject<ModelLibrary>()
     val coordinator=koinInject<InferenceCoordinator>()
+    val configStore=koinInject<LayeredConfigStore>()
     val entries by library.models.collectAsStateWithLifecycle()
     val startupEnabled by library.startupEnabled.collectAsStateWithLifecycle()
     val startupId by library.startupId.collectAsStateWithLifecycle()
@@ -53,6 +54,7 @@ fun ModernModelsScreen(onBack:(()->Unit)?=null) {
     var token by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var tuning by remember { mutableStateOf<LibraryModel?>(null) }
+    var configFor by remember { mutableStateOf<LibraryModel?>(null) }
     var quantFilter by remember { mutableStateOf("All") }
     var pendingDelete by remember { mutableStateOf<LibraryModel?>(null) }
     var loadingId by remember { mutableStateOf<String?>(null) }
@@ -138,6 +140,7 @@ fun ModernModelsScreen(onBack:(()->Unit)?=null) {
                         }
                         if(entry.installed) {
                             TextButton(onClick={tuning=entry}) { Text("Context and KV cache") }
+                            TextButton(onClick={configFor=entry}) { Text("Model settings") }
                             Text(if(entry.runtimeOptions.backend==LocalModelBackend.NATIVE_LOCAL)
                                 "Native local · ${entry.runtimeOptions.contextSize} tokens · K ${entry.runtimeOptions.keyCacheType} / V f16"
                                 else "RunAnywhere · context and KV precision managed by the SDK",style=MaterialTheme.typography.bodySmall)
@@ -194,6 +197,34 @@ fun ModernModelsScreen(onBack:(()->Unit)?=null) {
         scope.launch { try {library.setRuntimeOptions(entry.id,options);message="Saved. Reload the model to apply these settings.";tuning=null}
             catch(e:CancellationException){throw e}catch(e:Exception){message=e.message;tuning=null} }
     } }
+    configFor?.let { entry ->
+        var layered by remember(entry.id) { mutableStateOf<LayeredConfig?>(null) }
+        LaunchedEffect(entry.id) { layered=configStore.read(entry.id) }
+        val current=layered
+        if(current!=null) ModelConfigSheet(
+            modelId=entry.id,
+            config=current,
+            modelFields=LmStudioConfigSchema.fields.filter{it.modelCentric},
+            machineFields=LmStudioConfigSchema.fields.filter{it.machineDependent},
+            onSave={ values -> scope.launch {
+                try {
+                    configStore.writeLayer(entry.id,ConfigLayer.USER_MODEL_DEFAULT,values)
+                    layered=configStore.read(entry.id)
+                    message="Saved for ${entry.name}."
+                    configFor=null
+                } catch(e:CancellationException){throw e}catch(e:Exception){message=e.message}
+            } },
+            onClear={ scope.launch {
+                try {
+                    configStore.clearLayer(entry.id,ConfigLayer.USER_MODEL_DEFAULT)
+                    layered=configStore.read(entry.id)
+                    message="Reset ${entry.name} to the global defaults."
+                    configFor=null
+                } catch(e:CancellationException){throw e}catch(e:Exception){message=e.message}
+            } },
+            onDismiss={configFor=null},
+        )
+    }
     pendingDelete?.let { entry -> AlertDialog(onDismissRequest={pendingDelete=null},title={Text(stringResource(R.string.modern_delete))},
         text={Text(stringResource(R.string.modern_delete_confirm,entry.name))},confirmButton={TextButton(onClick={pendingDelete=null;scope.launch {runCatching {library.delete(entry.id)}.onFailure {message=it.message}}}) {Text(stringResource(R.string.modern_delete))}},
         dismissButton={TextButton(onClick={pendingDelete=null}) {Text(stringResource(R.string.modern_cancel))}}) }

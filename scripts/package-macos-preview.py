@@ -42,6 +42,7 @@ def main():
     parser.add_argument("--fast-server", type=Path)
     parser.add_argument("--cpu-probe", type=Path)
     parser.add_argument("--hyperl-library", type=Path, required=True)
+    parser.add_argument("--100x-library", type=Path)
     args = parser.parse_args()
     if platform.system() != "Darwin" or platform.machine() != "x86_64":
         parser.error("This preview packager requires an Intel Mac.")
@@ -104,6 +105,10 @@ def main():
         shutil.copy2(args.fast_server, local_resources / "local/llama-server-avx2")
         shutil.copy2(args.cpu_probe, local_resources / "local/cpu-features")
     shutil.copy2(args.hyperl_library, local_resources / "local/libmeshlit_hyperl.dylib")
+    # The 100x engine is optional in the bundle: the host refuses the
+    # engine when it is missing, and a bundle without it still runs.
+    if args.hundredx_library:
+        shutil.copy2(args.hundredx_library, local_resources / "local/libmeshlit_100x.dylib")
     for filename in ("LICENSE", "NOTICE", "LICENSE_HISTORY.md"):
         shutil.copy2(repo / "core-hyperl/src/main/assets/hyperl" / filename, notices / ("HYPERL-" + filename))
     shutil.copy2(args.model, local_resources / "models" / model_manifest["filename"])
@@ -159,6 +164,17 @@ def main():
         "sha256": digest(local_resources / "local/libmeshlit_hyperl.dylib"),
         "runtime": "hyperl-cpu/1", "backend": "CPU", "license": "LicenseRef-HyperL-Community-1.0"
     }, indent=2) + "\n", encoding="utf-8")
+    if args.hundredx_library:
+        # The manifest carries the hash of the bytes as they are in the
+        # signed bundle, so the host's checksum check is against the
+        # library it will actually load.
+        (local_resources / "local/100x-engine.json").write_text(json.dumps({
+            "library": "libmeshlit_100x.dylib",
+            "sha256": digest(local_resources / "local/libmeshlit_100x.dylib"),
+            "bytes": (local_resources / "local/libmeshlit_100x.dylib").stat().st_size,
+            "runtime": "hundredx/1.0.0",
+            "scope": "The 100x engine's rules. No browser, no shell, no network."
+        }, indent=2) + "\n", encoding="utf-8")
     run("/usr/bin/codesign", "--force", "--sign", "-", app)
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
     stem = "MeshlitPreview-2.0.40-studio.1-macos-intel"

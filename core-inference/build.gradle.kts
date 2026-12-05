@@ -75,4 +75,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    // runTest for the coroutine-driven streaming tests.
+    testImplementation(libs.kotlinx.coroutines.test)
 }

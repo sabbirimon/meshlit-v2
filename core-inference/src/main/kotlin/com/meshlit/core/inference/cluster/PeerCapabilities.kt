@@ -24,6 +24,15 @@ import kotlinx.serialization.Serializable
  *  - `gpuBackend` / `vramMb` / `isExternalGpu` — Phase 5 GPU layer.
  *    Defaults are conservative (`NONE`, 0, false) so older peers
  *    still parse on the wire and the planner treats them as CPU.
+ *  - `memoryBandwidthGbPerSec` — measured RAM read bandwidth. Token
+ *    generation is bound by how fast weights stream out of RAM, so
+ *    this is a better predictor of a peer's throughput than its core
+ *    count or clock speed. `null` means "never measured"; the
+ *    planner then treats the peer as the slowest tier rather than
+ *    guessing a value.
+ *  - `fastCoreCount` — cores this peer may actually run on at (near)
+ *    maximum frequency. A foreground service is not given every core,
+ *    so the total core count overstates what is usable.
  *
  * The class is `@Serializable` so `/v1/capabilities` can return it
  * directly without a separate DTO. The wire size is ~180 bytes —
@@ -41,6 +50,8 @@ data class PeerCapabilities(
     val gpuBackend: GpuBackend = GpuBackend.NONE,
     val vramMb: Long = 0L,
     val isExternalGpu: Boolean = false,
+    val memoryBandwidthGbPerSec: Double? = null,
+    val fastCoreCount: Int? = null,
 ) {
     /** Stable id used by the planner's sticky-assignment rule. */
     fun shardKey(modelId: String, shardId: String): String = "$modelId/$shardId"
@@ -50,6 +61,17 @@ data class PeerCapabilities(
 
     /** Convenience: this is an eGPU peer (e.g. USB4-attached RTX 4060). */
     val isEgpu: Boolean get() = hasGpu && isExternalGpu
+
+    /**
+     * The relative speed used to weight placement.
+     *
+     * A peer that never reported a measurement is treated as the
+     * slowest tier so it is only chosen when nothing better is
+     * available. It is never assigned a made-up bandwidth.
+     */
+    val placementSpeed: Double
+        get() = memoryBandwidthGbPerSec
+            ?: com.meshlit.core.inference.models.DevicePerformanceProfile.UNKNOWN_BANDWIDTH_GB_PER_SEC
 
     companion object {
         /** Empty capabilities for the uninitialised state. */

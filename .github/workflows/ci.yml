@@ -6,6 +6,45 @@ on:
 permissions:
   contents: read
 jobs:
+  native:
+    name: native and JNI checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v6.0.0
+        with:
+          node-version: '22'
+      - name: Zig toolchain
+        run: |
+          ZIG_VERSION=0.17.1
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" -o /tmp/zig.tar.xz
+          mkdir -p "$HOME/.toolchains"
+          tar -xJf /tmp/zig.tar.xz -C "$HOME/.toolchains"
+          mv "$HOME/.toolchains/zig-x86_64-linux-${ZIG_VERSION}" "$HOME/.toolchains/zig-${ZIG_VERSION}"
+          echo "$HOME/.toolchains/zig-${ZIG_VERSION}/zig" > "$GITHUB_PATH"
+          zig version
+      - name: Upstream 100x checkout
+        run: |
+          git clone --depth 1 https://github.com/DeadInternetStudios/100x-engineer-skill.git build/100x-upstream
+      - name: The JNI bindings match the JVM
+        run: python3 scripts/check-jni-slots.py
+      - name: The 100x engine matches upstream
+        env:
+          UPSTREAM_100X: ${{ github.workspace }}/build/100x-upstream
+          100X_PARITY_REQUIRED: '1'
+        run: scripts/check-100x-parity.sh
+      - name: The 100x message keeps its shape
+        run: |
+          cd 100x-engine
+          zig build test
+          zig build shape
+      - name: The VT parser matches the C++ parser
+        run: scripts/check-vt-parser-parity.sh
   android:
     name: ${{ matrix.flavor }} debug
     runs-on: ubuntu-latest

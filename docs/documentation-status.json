@@ -4,7 +4,7 @@
   "index": "docs/DOCUMENTATION_STATUS.md",
   "phaseLedger": "docs/phase-progress.json",
   "countsExcludingGeneratedIndex": {
-    "active": 133,
+    "active": 134,
     "historical": 19,
     "protected": 8,
     "template": 1,
@@ -647,6 +647,13 @@
       "scope": "Android/shared reference; desktop ports have separate acceptance",
       "title": "Stitch Glass UI \u2014 Design System Skill",
       "contentSha256WithoutTrackingBlock": "006d4e7f83138aae80ea3f2ff22d2326f60ca17049d9c4a3006ed7522df56a0c"
+    },
+    {
+      "path": "docs/STRONG_STOOLS_GUIDE.md",
+      "class": "active",
+      "scope": "Android/shared reference; desktop ports have separate acceptance",
+      "title": "Strong Stools \u2014 how to use it",
+      "contentSha256WithoutTrackingBlock": "b045c9fdee048dd82bc6c05a474a3a5fcf35b31c80975ddfc62fbccae2925491"
     },
     {
       "path": "docs/TERMS_OF_USE.md",

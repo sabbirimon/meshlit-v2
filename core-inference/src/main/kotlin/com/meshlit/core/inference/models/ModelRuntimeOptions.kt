@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import java.io.File
 import java.io.DataInputStream
 
-@Serializable enum class LocalModelBackend { RUNANYWHERE, NATIVE_LOCAL }
+@Serializable enum class LocalModelBackend { RUNANYWHERE, NATIVE_LOCAL, VLLM }
 @Serializable data class ModelRuntimeOptions(val backend:LocalModelBackend=LocalModelBackend.RUNANYWHERE,
     val contextSize:Int=2048,val keyCacheType:String="f16") {
     fun validate(maxContext:Int?=null) {
@@ -12,6 +12,9 @@ import java.io.DataInputStream
         require(backend!=LocalModelBackend.NATIVE_LOCAL || maxContext==null || contextSize<=maxContext) { "Context exceeds the GGUF training context; RoPE scaling is not enabled" }
         require(keyCacheType in setOf("f16","q8_0","q4_0")) { "Unsupported key cache type" }
         require(backend==LocalModelBackend.NATIVE_LOCAL || keyCacheType=="f16") { "RunAnywhere does not expose KV cache precision controls" }
+        // A vLLM server owns its own context window and KV cache; the
+        // device-side settings do not apply to it.
+        require(backend!=LocalModelBackend.VLLM || keyCacheType=="f16") { "A vLLM server manages its own KV cache" }
     }
 }
 @Serializable data class GgufModelMetadata(val architecture:String?,val quantization:String?,val maxContext:Int?,
