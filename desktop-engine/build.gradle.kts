@@ -8,7 +8,11 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     sourceSets.main {
         kotlin.srcDir("../core-inference/src/main/kotlin")
-        kotlin.include("**/models/AdaptiveCpuPolicy.kt","**/CpuWorkGate.kt", "**/models/ModelRuntimeOptions.kt", "**/models/ModelFiles.kt", "**/pipeline/ClusterNegotiation.kt", "**/pipeline/LayerPlacement.kt","**/pipeline/RpcTunnel.kt")
+        // meshlit-sdk is an Android library, so this JVM module cannot depend
+        // on it as a project. WorkerEndpoint is plain JVM code, so the source
+        // is compiled here instead.
+        kotlin.srcDir("../meshlit-sdk/src/main/kotlin")
+        kotlin.include("**/models/AdaptiveCpuPolicy.kt","**/CpuWorkGate.kt", "**/models/ModelRuntimeOptions.kt", "**/models/ModelFiles.kt", "**/pipeline/ClusterNegotiation.kt", "**/pipeline/LayerPlacement.kt","**/pipeline/RpcTunnel.kt", "**/sdk/WorkerEndpoint.kt")
     }
     sourceSets.test {
         kotlin.srcDir("../core-inference/src/test/kotlin")

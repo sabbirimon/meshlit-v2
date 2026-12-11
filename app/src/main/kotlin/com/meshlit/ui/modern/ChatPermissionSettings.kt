@@ -23,7 +23,7 @@ import com.meshlit.chat.ChatToolGroup
 internal enum class ChatPermissionSection(val title: String, val groups: List<ChatToolGroup>) {
     SAVED("Saved information", listOf(ChatToolGroup.LOCAL_SEARCH, ChatToolGroup.MEMORY)),
     INTERNET("Internet access", listOf(ChatToolGroup.WEB)),
-    DEVICE("On this phone", listOf(ChatToolGroup.PHONE, ChatToolGroup.CRYPTO)),
+    DEVICE("On this phone", listOf(ChatToolGroup.PHONE, ChatToolGroup.CRYPTO, ChatToolGroup.STRONGSTOOLS)),
     DELEGATED("Agents and connected devices", listOf(ChatToolGroup.CONNECTIONS, ChatToolGroup.TEAMS,
         ChatToolGroup.REMOTE, ChatToolGroup.PEER, ChatToolGroup.NODE))
 }
@@ -40,6 +40,7 @@ internal val ChatToolGroup.helpText: String
         ChatToolGroup.REMOTE -> "Issues approved commands to saved SSH nodes. Each node needs a pinned fingerprint, an allowed action and SSH delegation."
         ChatToolGroup.PEER -> "Exchanges chat or scoped commands with a manually paired foreground peer. Enable P2P and agent access. The receiver approves its command scopes."
         ChatToolGroup.NODE -> "Uses saved node actions, security references and a configured guest. Node keys, hosts and VM agent access each need their own grant. This group uses all ten tool slots."
+        ChatToolGroup.STRONGSTOOLS -> "Reads the defensive StrongStools catalogue and prepares an analysis brief from material you supply. It never scans, probes or attacks a target. Tools that reason about a named target need a recorded scope in Strong Stools."
     }
 
 @Composable internal fun ChatSettingsHeading(text: String, modifier: Modifier = Modifier) {
