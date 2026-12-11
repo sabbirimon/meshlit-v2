@@ -115,3 +115,8 @@ ohosApp/signing-config*.json5
 
 /ohosApp/entry/src/main/resources/rawfile/hyperl-runtime.html
 /dist/Meshlit-Studio/
+
+# Zig toolchain and build outputs
+.toolchains/
+100x-engine/zig-out/
+100x-engine/.zig-cache/
