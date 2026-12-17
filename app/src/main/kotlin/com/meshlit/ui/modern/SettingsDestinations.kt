@@ -46,6 +46,7 @@ object SettingsDestinations {
         SettingsDestination("commands","Commands and instructions","Manual runtime/SSH commands and model tasks",keywords="terminal input execute stop instruction"),
         SettingsDestination("packages","Lab packages","Install, list and uninstall packages inside a ready VM",keywords="Kali Parrot Linux apt pip apk dnf pacman local web storage"),
         SettingsDestination("securitylab","Security Lab","Scoped assessments and cyber tool companions",keywords="red team blue team Androguard Quark Frida Objection Drozer Wireshark Metasploit Havoc Magisk forensics"),
+        SettingsDestination("strongstools","Strong Stools","Local-first defensive toolbox with its own scope record and an optional ARTEX companion",keywords="strong stools cyber tools defensive audit triage log threat model crypto review secret exposure TLS IAM privacy supply chain incident container patch backup scope local model LAN cloud"),
         SettingsDestination("providers","Online providers","OpenAI, Claude, DeepSeek, Qwen, Gemini and compatible APIs",keywords="online cloud key token price cost Hugging Face"),
         SettingsDestination("power","Power and costs","Battery readings, download policies and electricity estimates",keywords="meter current energy charging expense thermal"),
         SettingsDestination("external","External devices and OTG","USB discovery, permissions and removable storage",keywords="gpu USB hardware peripherals drives NAS keyboard camera"),

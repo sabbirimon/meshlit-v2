@@ -100,6 +100,18 @@ fun ModernMeshlitApp() {
     if(showCapabilities) ModelCapabilitiesDialog(if(state.current?.options?.onlineProfileId==null && state.current?.options?.routeId==null) entries.firstOrNull{it.path==coordinator.loadedModel()?.modelPath} else null,"Selected provider or route"){showCapabilities=false}
     val drawer=rememberDrawerState(DrawerValue.Closed)
     var tab by rememberSaveable { mutableStateOf("chat") }
+    // The chat composer can ask the shell to open a section. The
+    // shell owns the navigation, so it listens for the request and
+    // consumes it once it has switched.
+    val chatNavigation=koinInject<ChatNavigation>()
+    LaunchedEffect(chatNavigation) {
+        chatNavigation.pending.collectLatest { destination ->
+            if (destination != null) {
+                tab = if (com.meshlit.BuildProfile.routeAllowed(destination)) destination else "about"
+                chatNavigation.consume()
+            }
+        }
+    }
     val chatPhotoState=remember{mutableStateOf<android.net.Uri?>(null)}
     val chatPhotoProviderState=remember{mutableStateOf("")}
     val chatDraftState=rememberSaveable{mutableStateOf("")}
@@ -201,6 +213,11 @@ fun ModernMeshlitApp() {
                         "models" -> ModernModelsScreen()
                         "devices" -> ModernNetworkScreen(onBack={select("chat")},
                             onDashboard={select("device-dashboard")}, initialPage="app")
+                        "dashboard" -> VllmDashboardScreen(
+                            onOpenTerminal={select("terminal")},
+                            onOpenModels={select("models")},
+                        )
+                        "terminal" -> com.meshlit.terminal.TerminalScreen(onOpenDrawer=openMenu)
                         "monitor" -> ModernMonitorScreen()
                         "media" -> MediaGenerationScreen(onBack={select("chat")})
                         "vision" -> MediaGenerationScreen(onBack={select("chat")},initialKind="vision")
@@ -293,13 +310,18 @@ private fun ModernChatScreen(state:ChatState,runtime:CoordinatorState,controller
     }
     val chosenVision=visionProfiles.firstOrNull{it.id==photoProvider}
     val hasChatModel=runtime is CoordinatorState.Ready || state.current?.options?.onlineProfileId!=null || state.current?.options?.routeId!=null
-    val canSend=!state.running && draft.length<=(if(photo!=null) 4000 else 12000) && if(photo!=null) chosenVision!=null else hasChatModel && draft.isNotBlank()
+    // A control command never reaches the model, so it does not need a
+    // loaded one. "load a model" is only useful precisely when none is
+    // loaded, and "/models" must work before anything is installed.
+    val isControlDraft=photo==null && controller.controlCommand(draft)!=null
+    val canSend=!state.running && draft.length<=(if(photo!=null) 4000 else 12000) && if(photo!=null) chosenVision!=null else (hasChatModel || isControlDraft) && draft.isNotBlank()
     val send={ if(canSend) {
         followLatest=true
         val selectedPhoto=photo
         val sent=controller.send(if(selectedPhoto!=null) draft.ifBlank{"Describe this photo accurately, including any readable text."} else draft,
             selectedPhoto?.let{PhotoChatRequest(it,checkNotNull(chosenVision))})
         if(sent!=null) {if(selectedPhoto!=null) photoTurnId=sent else draft=""}
+        else if(selectedPhoto==null) draft=""
     } }
     val colors=MaterialTheme.colorScheme
     val keyboardVisible=WindowInsets.ime.getBottom(LocalDensity.current)>0
@@ -374,6 +396,7 @@ private fun ModernChatScreen(state:ChatState,runtime:CoordinatorState,controller
         if(photo!=null && draft.length>4000) Text("Photo questions support up to 4,000 characters.",Modifier.padding(horizontal=16.dp),color=colors.error,style=MaterialTheme.typography.bodySmall)
         state.error?.let { Box(Modifier.padding(horizontal=T.large)) {ErrorCard(it){controller.clearError()}} }
         if(runtime is CoordinatorState.Error) Box(Modifier.padding(horizontal=T.large)) {ErrorCard(runtime.message,onModels)}
+        if(photo==null) ChatControlCommandBar(enabled=!state.running,onPick={command->draft=if(draft.isBlank()) "$command " else "$draft $command"})
         Column(Modifier.fillMaxWidth().padding(horizontal=T.large,vertical=if(keyboardVisible) T.small else T.medium)) {
             Surface(shape=RoundedCornerShape(24.dp),color=colors.surfaceContainerLow,
                 border=androidx.compose.foundation.BorderStroke(1.dp,colors.outlineVariant.copy(alpha=0.65f))) {

@@ -20,7 +20,7 @@ Phase names are independent workstreams, not a unified numbered stage or an over
 
 ## Coverage and maintenance
 
-133 active, 19 historical, 8 protected, 1 template, 6 third-party; 168 Markdown documents including this index.
+134 active, 19 historical, 8 protected, 1 template, 6 third-party; 169 Markdown documents including this index.
 
 Active files receive current tracking links. Historical records retain exact dated claims; protected licences/attribution/versioned policies, third-party texts and PR templates are indexed without content edits. Runtime evidence is read from the named ledger, never inferred from a document date or checksum.
 
@@ -110,6 +110,7 @@ Run `python3 scripts/update-doc-tracking.py --write` after updating plans, then 
 | [docs/SESSION_HANDOFF.md](SESSION_HANDOFF.md) | cross-platform tracking; feature and device gates remain separate |
 | [docs/SSH_NODE.md](SSH_NODE.md) | Android/shared reference; desktop ports have separate acceptance |
 | [docs/STITCH_GLASS_UI.md](STITCH_GLASS_UI.md) | Android/shared reference; desktop ports have separate acceptance |
+| [docs/STRONG_STOOLS_GUIDE.md](STRONG_STOOLS_GUIDE.md) | Android/shared reference; desktop ports have separate acceptance |
 | [docs/UI_AUDIT.md](UI_AUDIT.md) | Android/shared reference; desktop ports have separate acceptance |
 | [docs/UI_REFERENCE_REDESIGN.md](UI_REFERENCE_REDESIGN.md) | Android/shared reference; desktop ports have separate acceptance |
 | [docs/UI_WORKSPACE_REDESIGN.md](UI_WORKSPACE_REDESIGN.md) | Android/shared reference; desktop ports have separate acceptance |

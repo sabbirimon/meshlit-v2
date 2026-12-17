@@ -196,6 +196,22 @@ class TerminalSession(
     }
 
     /**
+     * The tail of the transcript, as plain text.
+     *
+     * The chat control surface runs a command in the terminal and has
+     * to show the user what came back. It cannot read the VT
+     * emulator's cells — that is a grid of glyphs, not text — so the
+     * transcript is kept separately, as the list of lines the
+     * session produced.
+     */
+    fun transcriptTail(maxLines: Int = 20): String {
+        val lines = _groups.value.flatMap { it.lines }
+            .filter { it.text.isNotBlank() }
+            .takeLast(maxLines.coerceIn(1, 200))
+        return lines.joinToString("\n") { it.text }
+    }
+
+    /**
      * Parse and run a single command line. Splits on whitespace, picks
      * a handler by the first token, and passes the rest as args. The
      * `run` command streams tokens into the active group until the

@@ -55,6 +55,89 @@ class ClusterShardPlanner(
     private fun gpuBonusMb(peer: PeerCapabilities): Long =
         if (peer.hasGpu) GPU_BONUS_MB else 0L
 
+    /**
+     * The speed weight used to distribute shards.
+     *
+     * Free disk decides *which* peers can host a shard; it says
+     * nothing about how fast they will run it. Token generation is
+     * bound by how fast weights stream out of RAM, so a peer that
+     * reported its memory bandwidth is weighted by that measurement.
+     *
+     * A peer that never reported a bandwidth gets the slowest
+     * weight, so it is only selected once every measured peer is
+     * saturated. No value is invented for unmeasured peers.
+     */
+    private fun speedWeight(peer: PeerCapabilities): Double = peer.placementSpeed
+
+    /**
+     * Distributes shard counts across peers in proportion to their
+     * measured speed, capped by each peer's own capacity.
+     *
+     * This is a water-filling allocation: every peer is first given
+     * its speed share; whoever would exceed their capacity is pinned
+     * at that capacity and the overflow is redistributed to the
+     * peers that still have room. That keeps the fast phones loaded
+     * with work while never over-committing a slow one.
+     *
+     * @param capacities Each peer's usable memory for shard weights.
+     * @param speeds Each peer's relative speed weight.
+     * @param totalBytes The bytes to distribute.
+     */
+    fun allocateBySpeed(
+        capacities: List<Long>,
+        speeds: List<Double>,
+        totalBytes: Long,
+        minimumBlocksPerPeer: Int = 1,
+    ): List<Long> {
+        require(capacities.size == speeds.size)
+        require(capacities.all { it >= 0L })
+        require(speeds.all { it > 0.0 && it.isFinite() })
+        require(totalBytes >= 0L)
+
+        val assigned = MutableList(capacities.size) { 0L }
+        var open: MutableList<Int> = capacities.indices.toMutableList()
+        var left = totalBytes
+
+        while (open.isNotEmpty() && left > 0L) {
+            val speedSum = open.sumOf { speeds[it] }
+            if (speedSum <= 0.0) break
+
+            // Peers whose speed share would exceed their capacity.
+            val capped = open.filter { peer ->
+                val share = left.toDouble() * speeds[peer] / speedSum
+                assigned[peer] + share >= capacities[peer].toDouble()
+            }
+
+            if (capped.isEmpty()) {
+                // Everyone fits: hand out the speed shares.
+                open.forEach { peer ->
+                    assigned[peer] += (left.toDouble() * speeds[peer] / speedSum).toLong()
+                }
+                left = 0L
+            } else {
+                // Pin the capped peers and redistribute their overflow.
+                capped.forEach { peer ->
+                    val room = (capacities[peer] - assigned[peer]).coerceAtLeast(0L)
+                    assigned[peer] += room
+                    left -= room
+                }
+                open = open.filterNot { it in capped }.toMutableList()
+            }
+        }
+
+        // Any rounding remainder goes to the fastest peer, which is
+        // the one best able to absorb it.
+        if (left > 0L && open.isNotEmpty()) {
+            val fastest = open.maxByOrNull { speeds[it] } ?: open.first()
+            assigned[fastest] += left
+        } else if (left > 0L && assigned.isNotEmpty()) {
+            val fastest = assigned.indices.maxByOrNull { speeds[it] } ?: 0
+            assigned[fastest] += left
+        }
+
+        return assigned
+    }
+
     fun plan(
         modelId: String,
         modelSizeBytes: Long,
@@ -107,13 +190,11 @@ class ClusterShardPlanner(
         // 2. Multi-shard.
         val shardsByCapacity = max(1L, ceil(modelSizeBytes.toDouble() / shardSizeBytes.toDouble()).toLong())
         val shardCount = min(shardsByCapacity.toInt(), totalLayers)
-        val sorted = eligibleByTier.sortedByDescending { peer ->
-            // GPU peers get a tiny tie-breaker so the planner picks
-            // them for early layers when disk capacity is comparable.
-            // 256 MB equivalent worth of "preferredness" — enough to
-            // outrank a peer with 256 MB less free disk.
-            peer.freeDiskMb + gpuBonusMb(peer)
-        }
+        val sorted = eligibleByTier.sortedWith(
+            compareByDescending<PeerCapabilities> { speedWeight(it) }
+                .thenByDescending { peer -> peer.freeDiskMb + gpuBonusMb(peer) }
+                .thenBy { it.peerId }
+        )
 
         val totalClusterFree = sorted.sumOf { it.freeDiskMb * BYTES_PER_MB }
         if (totalClusterFree < modelSizeBytes) {
@@ -144,20 +225,115 @@ class ClusterShardPlanner(
         }
 
         val bytesPerLayer = modelSizeBytes.toDouble() / totalLayers.toDouble()
+
+        // Distribute the shards across peers in proportion to their
+        // measured speed rather than round-robin. A round-robin split
+        // gives a slow phone the same number of layers as a fast one,
+        // and since the slowest stage gates the whole pipeline, that
+        // makes the whole cluster run at the slowest phone's pace.
+        //
+        // Sticky assignments win first: a peer that already hosts a
+        // shard keeps it, so a reload does not re-transfer everything.
+        val peerShardCounts = IntArray(sorted.size)
+        val stickyPeers = mutableSetOf<Int>()
+        sorted.forEachIndexed { index, peer ->
+            peer.hostedShardIds.forEach { key ->
+                if (key.startsWith("$modelId/")) {
+                    val shardId = key.removePrefix("$modelId/")
+                    val ordinal = shardId.removePrefix("shard-").toIntOrNull()
+                    if (ordinal != null && ordinal in 0 until shardCount) {
+                        peerShardCounts[index]++
+                        stickyPeers.add(index)
+                    }
+                }
+            }
+        }
+
+        // Allocate the remaining shards by speed weight, honouring each
+        // peer's disk capacity. Capacity is expressed in shards.
+        val remainingShards = shardCount - peerShardCounts.sum()
+        if (remainingShards > 0) {
+            val capacities = sorted.indices.map { index ->
+                val peer = sorted[index]
+                val bytes = peer.freeDiskMb * BYTES_PER_MB
+                val maxShards = if (bytes <= 0L) 0 else (bytes / bytesPerLayer).toInt().coerceAtMost(shardCount)
+                (maxShards - peerShardCounts[index]).coerceAtLeast(0).toLong()
+            }
+            val speeds = sorted.map { speedWeight(it) }
+            val bySpeed = allocateBySpeed(
+                capacities = capacities,
+                speeds = speeds,
+                totalBytes = remainingShards.toLong(),
+            )
+            // Convert the byte-weighted allocation back into whole
+            // shards, largest remainder first so the totals match.
+            val exact = bySpeed.map { it.toDouble() / remainingShards }
+            val floors = exact.map { kotlin.math.floor(it).toInt() }.toMutableList()
+            val capacityShards = capacities.map { it.toInt() }
+            var assigned = floors.sum()
+            val order = exact.indices.sortedWith(
+                compareByDescending<Int> { exact[it] - floors[it] }.thenBy { it }
+            )
+            var cursor = 0
+            while (assigned < remainingShards && order.isNotEmpty()) {
+                val index = order[cursor % order.size]
+                if (floors[index] < capacityShards[index]) {
+                    floors[index]++
+                    assigned++
+                }
+                cursor++
+                if (cursor > order.size * remainingShards) break
+            }
+            peerShardCounts.indices.forEach { index -> peerShardCounts[index] += floors[index] }
+        }
+
+        // Build the shard list: sticky shards first (in their original
+        // order so layer ranges stay monotonic), then the rest.
         val assignments = ArrayList<ShardAssignment>(shardCount)
+        // How many shards each peer still needs to be given.
+        val remaining = peerShardCounts.toMutableList()
+        var peerCursor = 0
         for (i in 0 until shardCount) {
             val layerStart = layerForShard(i, shardCount, totalLayers)
             val layerEnd = layerForShard(i + 1, shardCount, totalLayers)
             val byteOffset = (layerStart * bytesPerLayer).toLong()
             val byteLength = ((layerEnd - layerStart) * bytesPerLayer).toLong()
             val shardId = "shard-${i.toString().padStart(3, '0')}"
-            val sticky = shardsById[shardId]
-            val peer = sticky ?: sorted[i % sorted.size]
+
+            // A sticky peer keeps its shard when it can.
+            val stickyPeer = sorted.indices.firstOrNull { index ->
+                index in stickyPeers && shardsById[shardId]?.peerId == sorted[index].peerId
+            }
+            val peerIndex = when {
+                stickyPeer != null -> {
+                    stickyPeers.remove(stickyPeer)
+                    remaining[stickyPeer] = (remaining[stickyPeer] - 1).coerceAtLeast(0)
+                    stickyPeer
+                }
+                else -> {
+                    // Fill from the peers with the most shards still to
+                    // give, breaking ties by measured speed.
+                    val candidates = sorted.indices.filter { remaining[it] > 0 }
+                    val chosen = if (candidates.isEmpty()) {
+                        peerCursor++ % sorted.size
+                    } else {
+                        candidates.maxWithOrNull(
+                            Comparator<Int> { a, b ->
+                                val byCount = remaining[b].compareTo(remaining[a])
+                                if (byCount != 0) byCount
+                                else speedWeight(sorted[b]).compareTo(speedWeight(sorted[a]))
+                            }
+                        ) ?: candidates.first()
+                    }
+                    remaining[chosen] = (remaining[chosen] - 1).coerceAtLeast(0)
+                    chosen
+                }
+            }
             assignments += ShardAssignment(
                 shardId = shardId,
                 layerStart = layerStart,
                 layerEnd = layerEnd,
-                peerId = peer.peerId,
+                peerId = sorted[peerIndex].peerId,
                 byteOffset = byteOffset,
                 byteLength = byteLength,
             )

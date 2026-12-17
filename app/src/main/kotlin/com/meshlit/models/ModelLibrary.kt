@@ -33,9 +33,27 @@ data class LibraryModel(
     val speed: Long = 0, val error: String? = null, val sdkManaged:Boolean=false,
     val bundled:Boolean=false, val downloadBackend:String="VERIFIED_HTTP",
     val metadata:GgufModelMetadata?=null,val runtimeOptions:ModelRuntimeOptions=ModelRuntimeOptions(),
+    /**
+     * The vLLM endpoint that serves this model, when the model lives
+     * on a remote server rather than on this device.
+     *
+     * A remote entry has no file: it is "installed" as soon as the
+     * server has been registered. The two cases are kept in one list
+     * so the model picker does not have to merge two sources, and
+     * [isRemote] is what tells them apart.
+     */
+    val remote:VllmEndpoint?=null,
 ) {
     val active get() = phase in setOf("Queued", "Downloading", "Importing", "Validating")
-    val installed get() = path.isNotEmpty() && phase == "Installed"
+    /**
+     * Whether the model can be used.
+     *
+     * A local model is installed when its GGUF file is present; a
+     * remote one when its vLLM server is registered and enabled.
+     */
+    val installed get() = if (remote != null) remote.enabled else path.isNotEmpty() && phase == "Installed"
+    /** Whether the model runs on a server rather than on this device. */
+    val isRemote get() = remote != null
 }
 
 /** One process-wide library shared by chat, model UI and notification service.
@@ -64,11 +82,17 @@ class ModelLibrary(private val context: Context, private val coordinator: Infere
         if(entry==null){_startupStatus.value=if(selected.isNotBlank()) "Startup model is missing. Download or select another model." else "Download or import a model to enable startup loading.";return}
         try{
             if(inferenceBusy()){_startupStatus.value="An inference session is already active";return}
-            val estimated=(entry.sizeBytes*1.3).toLong()+256L*1024*1024
-            require(estimated<availableMemory()){ "Startup model exceeds the current memory estimate. Load manually or choose a smaller model." }
+            // A remote model consumes no device memory, so the local
+            // memory estimate does not apply to it.
+            if(!entry.isRemote){
+                val estimated=(entry.sizeBytes*1.3).toLong()+256L*1024*1024
+                require(estimated<availableMemory()){ "Startup model exceeds the current memory estimate. Load manually or choose a smaller model." }
+            }
             _startupStatus.value="Loading ${entry.name}"
             withTimeout(180_000){load(entry.id,onlyIfIdle=true)}
-            _startupStatus.value=if(coordinator.loadedModel()?.modelPath==entry.path) "Startup model ready: ${entry.name}" else "An inference session is already active"
+            _startupStatus.value=if(entry.isRemote) "Startup model ready: ${entry.name}"
+                else if(coordinator.loadedModel()?.modelPath==entry.path) "Startup model ready: ${entry.name}"
+                else "An inference session is already active"
         }catch(cancelled:CancellationException){_startupStatus.value="Startup loading interrupted";throw cancelled}
         catch(error:Exception){_startupStatus.value="Startup model failed: ${error.message ?: "Open diagnostics"}"}
     }
@@ -96,6 +120,10 @@ class ModelLibrary(private val context: Context, private val coordinator: Infere
             ?.map { f -> LibraryModel("disk-${ModelCatalog.idFromUrl(f.absolutePath)}", f.nameWithoutExtension,
                 path=f.absolutePath, sizeBytes=f.length(), source="On device", phase="Installed") }.orEmpty()
         _models.value = (merged + discovered).map { e ->
+            // A remote model has no file on this device, so the local
+            // reconciliation below does not apply to it. Its state
+            // comes from the vLLM registry's probe.
+            if (e.isRemote) return@map e.copy(phase="Installed", error=null)
             val local = e.path.takeIf { it.isNotBlank() }?.let(::File) ?: File(directory, "${e.id}.gguf")
             if (local.isFile) {
                 try { ModelFiles.validateGguf(local); e.sha256?.let { require(ModelFiles.sha256(local)==it) { "Model checksum mismatch" } }; e.copy(path=local.absolutePath, sizeBytes=local.length(), phase="Installed", error=null,metadata=runCatching{GgufMetadata.read(local)}.getOrNull()) }
@@ -180,8 +208,39 @@ class ModelLibrary(private val context: Context, private val coordinator: Infere
         return id
     }
 
+    /**
+     * Registers a vLLM server as a model.
+     *
+     * A remote model has no file to download and no local size, so it
+     * is added to the same list the picker reads from — the picker
+     * then shows local GGUF files and remote servers side by side,
+     * which is what a user with both expects.
+     */
+    suspend fun addRemote(endpoint:VllmEndpoint):String {
+        require(ready.isCompleted) { "Model library is still starting" }
+        endpoint.validate()
+        val id="vllm-${endpoint.id}"
+        _models.update { list -> list.filterNot { it.id==id } + LibraryModel(
+            id, endpoint.name.ifBlank { endpoint.model.ifBlank { endpoint.endpoint } },
+            url = endpoint.endpoint, source = "vLLM · ${endpoint.url.host}",
+            phase = "Installed", remote = endpoint,
+            runtimeOptions = ModelRuntimeOptions(backend = LocalModelBackend.VLLM),
+        ) }
+        persist()
+        return id
+    }
+
+    /** Removes a remote vLLM entry. */
+    suspend fun removeRemote(id:String) {
+        val entry=_models.value.firstOrNull{it.id==id} ?: return
+        require(entry.isRemote) { "That is not a remote model" }
+        _models.update { list -> list.filterNot { it.id==id } }
+        persist()
+    }
+
     fun download(id: String,backend:ModelDownloadBackend=ModelDownloadBackend.VERIFIED_HTTP):Job? {
         com.meshlit.operations.OperationsControl.get(context).gate.requireAllowed(com.meshlit.core.common.control.ManagedFeature.MODEL_TRANSFERS)
+        require(_models.value.firstOrNull{it.id==id}?.isRemote != true) { "A vLLM model runs on a server; there is nothing to download" }
         if(jobs.containsKey(id)) return null
         val job = appScope.launch(start=CoroutineStart.LAZY) {
             ready.await()
@@ -314,6 +373,16 @@ class ModelLibrary(private val context: Context, private val coordinator: Infere
         ready.await()
         val model = _models.value.first { it.id == id }
         require(model.installed) { "Install the model before loading" }
+        // A remote model runs on a server. Nothing is loaded onto this
+        // device, so the device's memory budget, context cap and local
+        // engine checks do not apply — the server owns all of that.
+        if(model.isRemote) {
+            val endpoint=model.remote!!
+            endpoint.validate()
+            require(endpoint.enabled) { "This vLLM endpoint is disabled" }
+            prefs.edit().putString("last-loaded",id).commit()
+            return@withLock
+        }
         val plan=devicePlan()
         require(plan.localInferenceSupported) { "This OS/API/ABI has no installed supported inference engine" }
         require(plan.allowHeavyWork) { plan.reasons.joinToString("; ") }
@@ -335,6 +404,9 @@ class ModelLibrary(private val context: Context, private val coordinator: Infere
         require(jobs[id] == null) { "Pause the transfer before deleting" }
         val entry=_models.value.first { it.id==id }
         require(!entry.bundled) { "The starter is part of the APK. Unload it or switch off startup loading." }
+        // A remote model has nothing on this device to delete — it is
+        // simply forgotten.
+        if(entry.isRemote){removeRemote(id);return@withLock}
         val loaded=coordinator.loadedModel()?.modelPath
         if(loaded==entry.path) coordinator.unloadModel()
         withContext(Dispatchers.IO) {

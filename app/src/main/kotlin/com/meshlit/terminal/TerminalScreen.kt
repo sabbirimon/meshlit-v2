@@ -37,7 +37,9 @@ fun TerminalScreen(
     val context = LocalContext.current
     val app = remember { koinInject<MeshlitApplication>() }
     val capabilityTier: CapabilityTier = koinInject()
-    val session = remember { TerminalSession(context, app) }
+    // The session comes from the hub, so it survives leaving this
+    // screen and is the same one the chat composer drives.
+    val session = remember { koinInject<TerminalHub>().session() }
     val scope = rememberCoroutineScope()
 
     val isRunning by session.isRunning.collectAsState()
@@ -60,7 +62,7 @@ fun TerminalScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            TerminalView(
+            TerminalGridView(
                 screen = session.screen,
                 onSend = { line -> scope.launch { session.execute(line) } },
                 onClear = { session.clear() },

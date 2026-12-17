@@ -1,0 +1,137 @@
+[
+  {
+    "name": "no-title",
+    "expects": "title is missing",
+    "file": "no-title.json"
+  },
+  {
+    "name": "no-pitch",
+    "expects": "pitch is missing",
+    "file": "no-pitch.json"
+  },
+  {
+    "name": "bad-verdict",
+    "expects": "verdict must be one of",
+    "file": "bad-verdict.json"
+  },
+  {
+    "name": "no-verdict-why",
+    "expects": "verdictWhy is missing",
+    "file": "no-verdict-why.json"
+  },
+  {
+    "name": "no-moment",
+    "expects": "moment is missing",
+    "file": "no-moment.json"
+  },
+  {
+    "name": "no-run-cmd",
+    "expects": "runCmd is missing",
+    "file": "no-run-cmd.json"
+  },
+  {
+    "name": "run-cmd-runs-100x",
+    "expects": "runCmd runs 100x",
+    "file": "run-cmd-runs-100x.json"
+  },
+  {
+    "name": "one-try-first-step",
+    "expects": "at least 2 short steps",
+    "file": "one-try-first-step.json"
+  },
+  {
+    "name": "too-many-try-first-steps",
+    "expects": "The owner reads them on one screen",
+    "file": "too-many-try-first-steps.json"
+  },
+  {
+    "name": "long-pitch",
+    "expects": "is the most a phone shows",
+    "file": "long-pitch.json"
+  },
+  {
+    "name": "too-few-polish-passes",
+    "expects": "polish pass",
+    "file": "too-few-polish-passes.json"
+  },
+  {
+    "name": "a-polish-pass-with-no-judge",
+    "expects": "has no judge",
+    "file": "a-polish-pass-with-no-judge.json"
+  },
+  {
+    "name": "unreviewed-without-a-note",
+    "expects": "review.note",
+    "file": "unreviewed-without-a-note.json"
+  },
+  {
+    "name": "reviewed-without-a-model",
+    "expects": "review.model",
+    "file": "reviewed-without-a-model.json"
+  },
+  {
+    "name": "reviewed-with-no-review-row",
+    "expects": "no review row",
+    "file": "reviewed-with-no-review-row.json"
+  },
+  {
+    "name": "a-fake-hero",
+    "expects": "hero image",
+    "file": "a-fake-hero.json"
+  },
+  {
+    "name": "a-stale-matrix",
+    "expects": "before the run started",
+    "file": "a-stale-matrix.json"
+  },
+  {
+    "name": "a-check-with-no-output",
+    "expects": "no output behind it",
+    "file": "a-check-with-no-output.json"
+  },
+  {
+    "name": "a-ship-with-a-failing-check",
+    "expects": "must-not-break check fails",
+    "file": "a-ship-with-a-failing-check.json"
+  },
+  {
+    "name": "a-bad-check-kind",
+    "expects": "one lowercase word",
+    "file": "a-bad-check-kind.json"
+  },
+  {
+    "name": "a-skipped-check-with-no-reason",
+    "expects": "must say why",
+    "file": "a-skipped-check-with-no-reason.json"
+  },
+  {
+    "name": "no-asks-ledger",
+    "expects": "no \"## Asks\" ledger",
+    "file": "no-asks-ledger.json"
+  },
+  {
+    "name": "an-open-ask",
+    "expects": "asks are still open",
+    "file": "an-open-ask.json"
+  },
+  {
+    "name": "a-closed-ask-with-no-evidence",
+    "expects": "without evidence",
+    "file": "a-closed-ask-with-no-evidence.json"
+  },
+  {
+    "name": "a-claim-with-no-evidence",
+    "expects": "no evidence",
+    "file": "a-claim-with-no-evidence.json"
+  },
+  {
+    "name": "a-dropped-ask-with-no-reason",
+    "expects": "without a reason",
+    "file": "a-dropped-ask-with-no-reason.json"
+  },
+  {
+    "name": "a-solo-run-claiming-unreviewed",
+    "expects": "a solo run judges itself",
+    "file": "a-solo-run-claiming-unreviewed.json"
+  }
+]

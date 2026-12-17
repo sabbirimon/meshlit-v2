@@ -74,6 +74,7 @@ fun main(args: Array<String>) {
     var model by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf(2048f) }
     var settings by remember { mutableStateOf(false) }
+    var cyberWindow by remember { mutableStateOf(false) }
     var section by remember { mutableStateOf("models") }
     var responsePolicy by remember { mutableStateOf(ResponsePolicy.ASSISTANT) }
     var instructions by remember { mutableStateOf(DesktopStarter.prompt) }
@@ -360,12 +361,25 @@ fun main(args: Array<String>) {
                         "health", "memory", "device", "monitor", "power", "acceleration", "tasks" -> ResourceMonitor { stop(true) }
                         "crypto" -> { com.meshlit.desktop.peering.PeerWalletPanel(); Divider(); CryptoPanel() }
                         "hyperl" -> HyperLPanel()
+                        "100x" -> HundredXPanel()
                         "ssh" -> SshPanel()
                         "terminal", "commands" -> TerminalPanel()
                         "files", "ide" -> FilePanel()
                         "discover" -> HuggingFacePanel()
                         "rag" -> KnowledgePanel(knowledge)
                         "securitylab" -> SecuritySkillsPanel()
+                        "strongstools" -> {
+                            Button({ cyberWindow = true }) { Text(t("Open dedicated Strong Stools window", "打开独立的 Strong Stools 窗口")) }
+                            StrongStoolsPanel(
+                                localSession = localSession,
+                                localModel = if (localMode) DesktopStarter.alias else "",
+                                hostEndpoint = if (!localMode && endpoint.isNotBlank()) runCatching { HostEndpoint.parse(endpoint, hostProtocol) }.getOrNull() else null,
+                                hostToken = token,
+                                hostModel = if (!localMode) model else "",
+                                hostLabel = if (!localMode) endpoint else "",
+                                hostAllowed = network && connected && !localMode
+                            ) { openSection("providers") }
+                        }
                         "behavior", "guardrails" -> {
                             Text("Local model instructions · session only")
                             ResponsePolicy.entries.forEach { policy ->
@@ -406,6 +420,24 @@ fun main(args: Array<String>) {
                     }
                         TextButton({ settings = false }) { Text(t("Done", "完成")) }
                     }
+                    }
+                }
+            }
+            if (cyberWindow) DialogWindow(onCloseRequest = { cyberWindow = false },
+                title = t("Meshlit Strong Stools", "Meshlit Strong Stools"),
+                state = rememberDialogState(width = 980.dp, height = 820.dp)) {
+                Surface(Modifier.fillMaxSize(), color = colors.background) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                        StrongStoolsPanel(
+                            localSession = localSession,
+                            localModel = if (localMode) DesktopStarter.alias else "",
+                            hostEndpoint = if (!localMode && endpoint.isNotBlank()) runCatching { HostEndpoint.parse(endpoint, hostProtocol) }.getOrNull() else null,
+                            hostToken = token,
+                            hostModel = if (!localMode) model else "",
+                            hostLabel = if (!localMode) endpoint else "",
+                            hostAllowed = network && connected && !localMode
+                        ) { openSection("providers") }
+                        TextButton({ cyberWindow = false }) { Text(t("Close", "关闭")) }
                     }
                 }
             }
